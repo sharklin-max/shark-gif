@@ -33,20 +33,37 @@
   }
   button,input,select,summary{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
-  .wrap{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+  .wrap{max-width:600px;margin:0 auto;padding:16px 18px 36px}
+  .topbar{position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:50px}
+  .logo{font-size:34px;font-weight:900;letter-spacing:.01em;line-height:1;color:var(--ink)}
+  .logo .lg{color:var(--green-deep)}
+  .globe-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;border-radius:50%;border:2px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);-webkit-tap-highlight-color:transparent}
+  .globe-btn:hover,.globe-btn[aria-expanded="true"]{border-color:var(--line);background:#fff;color:var(--ink)}
+  .lang-menu{position:absolute;right:0;top:56px;z-index:60;min-width:196px;background:#fff;border:2.5px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:6px;display:none}
+  .lang-menu.show{display:block}
+  .lang-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px;text-align:left}
+  .lang-menu button:hover{background:#f3efdd}
+  .lang-menu button.on{background:#e9f7d6}
+  .lang-menu .check{margin-left:auto;color:var(--green-deep);font-weight:900;visibility:hidden}
+  .lang-menu button.on .check{visibility:visible}
   header{text-align:center}
-  h1{margin:0;font-size:clamp(30px,8vw,42px);font-weight:900;letter-spacing:.02em;line-height:1.15}
+  h1{margin:20px 0 0;font-size:clamp(28px,7vw,40px);font-weight:900;letter-spacing:.01em;line-height:1.3}
   h1 .hl{color:var(--green-deep)}
-  .sub{margin:10px 0 0;font-size:16px;font-weight:700;color:var(--ink)}
-  .sub2{margin:6px auto 0;max-width:440px;font-size:13.5px;line-height:1.65;color:var(--ink-soft)}
+  .sub2{margin:12px auto 0;max-width:470px;font-size:14.5px;line-height:1.7;color:var(--ink-soft);font-weight:600}
+  @media (max-width:640px){
+    .topbar{justify-content:flex-start}
+    .logo{font-size:28px}
+  }
 
-  .mascot-row{display:flex;align-items:flex-end;gap:10px;margin:26px 2px 0}
-  .mascot{flex:0 0 auto;width:104px;height:auto;display:block}
+  .mascot-row{display:flex;align-items:flex-end;gap:12px;margin:30px 4px -8px;position:relative;z-index:1}
+  .mascot{flex:0 0 auto;width:118px;height:auto;display:block}
   .bubble{
     position:relative;flex:1;background:var(--yellow);
     border:2px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
-    padding:12px 14px;margin-bottom:14px;
+    padding:12px 34px 12px 14px;margin-bottom:26px;
   }
+  .bubble-close{position:absolute;top:2px;right:4px;width:36px;height:36px;min-height:36px;border:0;background:none;font-size:17px;font-weight:900;color:var(--ink-soft);border-radius:50%;line-height:1}
+  .bubble-close:hover{color:var(--ink)}
   .bubble::before{
     content:"";position:absolute;left:-9px;bottom:22px;width:14px;height:14px;
     background:var(--yellow);border-left:2px solid var(--line);border-bottom:2px solid var(--line);
@@ -57,8 +74,8 @@
 
   .input-card{
     display:flex;align-items:center;gap:8px;background:var(--card);
-    border:2.5px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--ink);
-    padding:8px 8px 8px 16px;margin-top:6px;
+    border:2.5px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--ink);
+    padding:8px 8px 8px 16px;margin-top:0;position:relative;z-index:2;
   }
   .input-card svg{flex:0 0 auto}
   .input-card input{
@@ -78,7 +95,9 @@
   .btn-green{background:var(--green)}
   .btn-yellow{background:var(--yellow)}
   .btn-big{flex:1;font-size:16.5px;padding:14px 10px;border-radius:16px}
-  .row-btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .row-btns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .row-btns .btn{border-radius:999px;padding:11px 24px}
+  #pasteBtn{border-radius:12px}
   .privacy{margin:18px auto 0;text-align:center;font-size:13px;line-height:1.7;color:var(--ink-soft);max-width:430px}
   .privacy b{color:var(--ink)}
 
@@ -144,8 +163,12 @@
   .result .btn{width:100%;margin-top:12px}
   .save-hint{font-size:12.5px;color:var(--ink-soft);line-height:1.7;margin:14px 2px 0}
 
-  .faq{margin-top:34px}
-  .faq h2{font-size:19px;font-weight:900;margin:0 0 12px;text-align:center}
+  .howto{margin-top:28px;text-align:center}
+  .howto-toggle{border:0;background:none;font-weight:800;font-size:15px;color:var(--ink);padding:10px 14px;display:inline-flex;align-items:center;gap:8px}
+  .howto-toggle .tri{display:inline-block;transition:transform .15s ease;font-size:12px}
+  .howto-toggle[aria-expanded="true"] .tri{transform:rotate(90deg)}
+  .faq{margin-top:14px;text-align:left;display:none}
+  .faq.show{display:block}
   details{
     background:#fff;border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
     margin-bottom:10px;padding:0 16px;
@@ -155,9 +178,22 @@
   summary::after{content:"＋";font-weight:900;color:var(--green-deep);flex:0 0 auto}
   details[open] summary::after{content:"－"}
   details p{margin:0 0 16px;font-size:14px;line-height:1.75;color:#3d3a63}
-  footer{margin-top:30px;text-align:center;font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  footer{margin-top:26px;text-align:center}
+  .foot-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 20px}
+  .foot-links a,.foot-links button{border:0;background:none;padding:8px 2px;min-height:40px;font-size:13.5px;font-weight:800;color:var(--ink-soft);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .foot-links a:hover,.foot-links button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .auto-state{font-size:11.5px;font-weight:900;color:#fff;background:var(--green-deep);border-radius:999px;padding:2px 8px;line-height:1.5}
+  .auto-state.off{background:#a49ec4}
+  .foot-note{margin:10px auto 0;max-width:440px;font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  .modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(35,32,77,.45)}
+  .modal.show{display:flex}
+  .modal-card{background:#fff;border:2.5px solid var(--line);border-radius:20px;box-shadow:0 5px 0 var(--ink);max-width:480px;width:100%;max-height:82vh;overflow:auto;padding:22px}
+  .modal-card h2{margin:0 36px 10px 0;font-size:19px;font-weight:900}
+  .modal-card p{margin:0;font-size:14px;line-height:1.8;color:#3d3a63;white-space:pre-line}
+  .modal-close{float:right;width:40px;height:40px;min-height:40px;border:2px solid var(--line);border-radius:50%;background:var(--yellow);font-weight:900;font-size:16px;line-height:1}
   @media (max-width:420px){
-    .mascot{width:84px}
+    .mascot{width:92px}
+    .bubble{margin-bottom:20px}
     .actions{flex-direction:column}
     .btn-big{width:100%}
   }
@@ -165,10 +201,23 @@
 </head>
 <body>
 <main class="wrap">
+  <div class="topbar">
+    <div class="logo"><span class="lg" data-i18n="logo1">鲨鱼</span><span data-i18n="logo2">动图工坊</span></div>
+    <button id="globeBtn" class="globe-btn" type="button" aria-label="切换语言 / Language" aria-haspopup="menu" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+    </button>
+    <div id="langMenu" class="lang-menu" role="menu" aria-label="语言">
+      <button type="button" role="menuitemradio" data-lang="zh-CN" class="on">简体中文<span class="check">✓</span></button>
+      <button type="button" role="menuitemradio" data-lang="zh-TW">繁體中文<span class="check">✓</span></button>
+      <button type="button" role="menuitemradio" data-lang="en">English<span class="check">✓</span></button>
+      <button type="button" role="menuitemradio" data-lang="ja">日本語<span class="check">✓</span></button>
+      <button type="button" role="menuitemradio" data-lang="ko">한국어<span class="check">✓</span></button>
+    </div>
+  </div>
+
   <header>
-    <h1>鲨鱼<span class="hl">动图</span>工坊</h1>
-    <p class="sub">保存 X 动图和视频，可剪辑转换</p>
-    <p class="sub2">粘贴 X 帖子或回复链接，预览后存成真 GIF 或 MP4；也可以打开本地视频 / GIF，在设备上裁剪转换。</p>
+    <h1><span data-i18n="title1">保存 X 动图和视频，</span><br/><span data-i18n="title2">轻松剪辑与转换。</span></h1>
+    <p class="sub2" data-i18n="sub">粘贴 X 帖子或回复链接即可预览保存 GIF / MP4，也可打开本地视频 / GIF 在设备上剪辑转换。</p>
   </header>
 
   <div class="mascot-row" aria-hidden="true">
@@ -185,9 +234,10 @@
       <path d="M52 82 Q70 96 88 82 Q84 94 76 96 L72 88 L66 96 Q56 94 52 82 Z" fill="#23204d"/>
       <path d="M58 86 L62 86 L60 91 Z M68 88 L72 88 L70 93 Z M78 86 L82 86 L80 91 Z" fill="#fff"/>
     </svg>
-    <div class="bubble">
-      <p>会动的，我都想存下来。</p>
-      <span>贴链接进来，GIF 和 MP4 都能拿走。</span>
+    <div class="bubble" id="bubble">
+      <button id="bubbleClose" class="bubble-close" type="button" aria-label="关闭">×</button>
+      <p data-i18n="bubble">贴链接，我帮你存动图。</p>
+      <span>@sharkLin162567</span>
     </div>
   </div>
 
@@ -195,22 +245,25 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5a5680" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
     <input id="linkInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
       placeholder="粘贴 X 帖子链接，自动解析" aria-label="X 帖子链接" />
-    <button id="pasteBtn" class="btn btn-green" type="button">粘贴</button>
+    <button id="pasteBtn" class="btn btn-green" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6H9z"/></svg>
+      <span id="pasteLabel">粘贴</span>
+    </button>
   </div>
 
   <div class="row-btns">
     <button id="uploadBtn" class="btn" type="button">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-      上传文件
+      <span data-i18n="upload">上传文件</span>
     </button>
     <button id="sampleBtn" class="btn btn-yellow" type="button">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
-      试试示例
+      <span data-i18n="sample">试试示例</span>
     </button>
     <input id="fileInput" type="file" accept="video/*,image/gif,.mp4,.mov,.webm,.m4v,.gif" hidden />
   </div>
 
-  <p class="privacy"><b>文件只在你的设备上处理，不上传、不留存。</b><br/>X 链接经 FxTwitter 与 X 媒体服务器加载；无需注册。</p>
+  <p class="privacy"><span data-i18n="privacy1">文件只在你的设备上处理。</span><br/><span data-i18n="privacy2">X 链接通过 FxTwitter 和 X 媒体服务器加载。</span></p>
 
   <div id="status" class="status" role="status" aria-live="polite"><div class="box" id="statusBox"></div></div>
 
@@ -221,16 +274,16 @@
 
     <div class="trim" id="trimBox">
       <div class="trim-head">
-        <h3>裁剪选段</h3>
+        <h3 data-i18n="trim">裁剪选段</h3>
         <span class="trim-times" id="trimTimes"></span>
       </div>
       <div class="slider-row">
-        <label for="startRange">开始</label>
+        <label for="startRange" data-i18n="start">开始</label>
         <input id="startRange" type="range" min="0" max="0" step="0.1" value="0" />
         <output id="startOut">0.0s</output>
       </div>
       <div class="slider-row">
-        <label for="endRange">结束</label>
+        <label for="endRange" data-i18n="end">结束</label>
         <input id="endRange" type="range" min="0" max="0" step="0.1" value="0" />
         <output id="endOut">0.0s</output>
       </div>
@@ -239,7 +292,7 @@
 
     <div class="opts">
       <div class="opt">
-        <label for="fpsSel">GIF 帧率</label>
+        <label for="fpsSel" data-i18n="fps">GIF 帧率</label>
         <select id="fpsSel">
           <option value="8">8 fps · 文件最小</option>
           <option value="12" selected>12 fps · 均衡（推荐）</option>
@@ -248,7 +301,7 @@
         </select>
       </div>
       <div class="opt">
-        <label for="widthSel">GIF 宽度</label>
+        <label for="widthSel" data-i18n="width">GIF 宽度</label>
         <select id="widthSel">
           <option value="320">320px · 小体积</option>
           <option value="480" selected>480px · 均衡（推荐）</option>
@@ -260,8 +313,8 @@
     <p class="est" id="estText"></p>
 
     <div class="actions">
-      <button id="saveGifBtn" class="btn btn-green btn-big" type="button">保存 GIF</button>
-      <button id="saveMp4Btn" class="btn btn-yellow btn-big" type="button">保存 MP4</button>
+      <button id="saveGifBtn" class="btn btn-green btn-big" type="button" data-i18n="saveGif">保存 GIF</button>
+      <button id="saveMp4Btn" class="btn btn-yellow btn-big" type="button" data-i18n="saveMp4">保存 MP4</button>
     </div>
 
     <div class="progress" id="progress">
@@ -279,31 +332,48 @@
     <p class="save-hint" id="saveHint"></p>
   </section>
 
-  <section class="faq">
-    <h2>常见问题</h2>
+  <div class="howto">
+    <button id="howtoToggle" class="howto-toggle" type="button" aria-expanded="false" aria-controls="faqBox">
+      <span class="tri">▶</span><span data-i18n="howto">怎么使用鲨鱼动图工坊</span>
+    </button>
+  </div>
+  <section class="faq" id="faqBox">
     <details>
-      <summary>怎么保存会动的 GIF？</summary>
-      <p>把 X 帖子链接粘贴到上面的输入框，解析出预览后点「保存 GIF」。X 上的动图其实是 MP4 视频，这里会在你的设备上逐帧转成真正的 .gif 文件，微信、微博、论坛里都能直接动。帧率和宽度可以调：文件太大就降到 8 fps 或 320px。</p>
+      <summary><span data-i18n="faq1q">怎么保存会动的 GIF？</span></summary>
+      <p data-i18n="faq1a">把 X 帖子链接粘贴到上面的输入框，解析出预览后点「保存 GIF」。X 上的动图其实是 MP4 视频，这里会在你的设备上逐帧转成真正的 .gif 文件，微信、微博、论坛里都能直接动。帧率和宽度可以调：文件太大就降到 8 fps 或 320px。</p>
     </details>
     <details>
-      <summary>想保留 MP4 怎么办？</summary>
-      <p>点「保存 MP4」即可。不裁剪时下载的是 X 上的原视频文件，画质最好；裁剪过选段时会在设备上重录选段输出（可能无声，格式以你的浏览器支持为准，Safari 多为 MP4，Chrome 多为 WebM）。</p>
+      <summary><span data-i18n="faq2q">想保留 MP4 怎么办？</span></summary>
+      <p data-i18n="faq2a">点「保存 MP4」即可。不裁剪时下载的是 X 上的原视频文件，画质最好；裁剪过选段时会在设备上重录选段输出（可能无声，格式以你的浏览器支持为准，Safari 多为 MP4，Chrome 多为 WebM）。</p>
     </details>
     <details>
-      <summary>手机上找不到下载的文件怎么办？</summary>
-      <p>iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。</p>
+      <summary><span data-i18n="faq3q">手机上找不到下载的文件怎么办？</span></summary>
+      <p data-i18n="faq3a">iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。</p>
     </details>
     <details>
-      <summary>需要注册吗？文件会上传吗？</summary>
-      <p>不需要注册，也没有账号。转换和裁剪全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身，仅此而已。</p>
+      <summary><span data-i18n="faq4q">需要注册吗？文件会上传吗？</span></summary>
+      <p data-i18n="faq4a">不需要注册，也没有账号。转换和裁剪全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身，仅此而已。</p>
     </details>
   </section>
 
   <footer>
-    鲨鱼动图工坊 · 本地处理，不上传不留存<br/>
-    请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。
+    <nav class="foot-links" aria-label="页脚">
+      <a href="https://x.com/sharkLin162567" target="_blank" rel="noopener"><span data-i18n="feedback">反馈</span> ↗</a>
+      <button id="autoToggle" type="button" aria-pressed="true"><span data-i18n="auto">自动识别 X 链接</span><span class="auto-state" id="autoState">开</span></button>
+      <button id="privacyLink" type="button" data-i18n="privacy">隐私</button>
+      <button id="termsLink" type="button" data-i18n="terms">条款</button>
+    </nav>
+    <p class="foot-note" data-i18n="footNote">请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。</p>
   </footer>
 </main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <button id="modalClose" class="modal-close" type="button" aria-label="关闭">×</button>
+    <h2 id="modalTitle"></h2>
+    <p id="modalBody"></p>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -358,9 +428,7 @@ async function saveBlob(blob, filename){
   return "downloaded";
 }
 function saveHintText(){
-  return isIOS()
-    ? "iPhone 保存提示：点「保存到手机」后，在分享面板选「存储到文件」或「存储图像/视频」；GIF 在相册里预览可能不动，发到聊天里会动。"
-    : "保存提示：文件会进浏览器下载目录（手机上一般在「下载」文件夹）；GIF 在相册里预览可能不动，发到聊天里会动。";
+  return isIOS() ? T("hintIOS") : T("hintOther");
 }
 
 /* ============ GIF 编码器（中位切分调色板 + LZW，纯本地） ============ */
@@ -769,7 +837,7 @@ function showResult(blob,filename,info,tip,previewUrl){
   else img.hidden=true;
   $("resultInfo").textContent=info;
   $("resultTip").textContent=tip||"";
-  $("resultSaveBtn").textContent=isIOS()?"保存到手机":"下载 "+filename;
+  $("resultSaveBtn").textContent=isIOS()?T("saveToPhone"):T("download")+" "+filename;
   $("result").classList.add("show");
   $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -1055,13 +1123,14 @@ async function onSaveMp4(){
 
 /* ============ 事件绑定 ============ */
 var input=$("linkInput"), pasteBtn=$("pasteBtn");
+var autoDetect=true;
 function syncPasteBtn(){
-  pasteBtn.textContent=input.value.trim()?"解析":"粘贴";
+  $("pasteLabel").textContent=input.value.trim()?T("parse"):T("paste");
 }
 input.addEventListener("input",function(){
   syncPasteBtn();
   var text=input.value.trim();
-  if(text && text!==state.lastParsed && parseXLink(text)){
+  if(autoDetect && text && text!==state.lastParsed && parseXLink(text)){
     clearTimeout(input._t);
     input._t=setTimeout(function(){ parseLink(text); },500);
   }
@@ -1070,7 +1139,7 @@ input.addEventListener("paste",function(){
   setTimeout(function(){
     syncPasteBtn();
     var text=input.value.trim();
-    if(text && text!==state.lastParsed) parseLink(text);
+    if(autoDetect && text && text!==state.lastParsed) parseLink(text);
   },30);
 });
 input.addEventListener("keydown",function(e){
@@ -1144,7 +1213,175 @@ document.addEventListener("drop",function(e){
   var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
   if(f) loadFile(f);
 });
-syncPasteBtn();
+
+/* ============ 界面语言（静态文案真切换；动态提示为中文） ============ */
+var I18N={
+"zh-CN":{logo1:"鲨鱼",logo2:"动图工坊",title1:"保存 X 动图和视频，",title2:"轻松剪辑与转换。",
+ sub:"粘贴 X 帖子或回复链接即可预览保存 GIF / MP4，也可打开本地视频 / GIF 在设备上剪辑转换。",
+ bubble:"贴链接，我帮你存动图。",placeholder:"粘贴 X 帖子链接，自动解析",paste:"粘贴",parse:"解析",
+ upload:"上传文件",sample:"试试示例",privacy1:"文件只在你的设备上处理。",privacy2:"X 链接通过 FxTwitter 和 X 媒体服务器加载。",
+ howto:"怎么使用鲨鱼动图工坊",trim:"裁剪选段",start:"开始",end:"结束",fps:"GIF 帧率",width:"GIF 宽度",
+ saveGif:"保存 GIF",saveMp4:"保存 MP4",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
+ footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
+ saveToPhone:"保存到手机",download:"下载",
+ hintIOS:"iPhone 保存提示：点「保存到手机」后，在分享面板选「存储到文件」或「存储图像/视频」；GIF 在相册里预览可能不动，发到聊天里会动。",
+ hintOther:"保存提示：文件会进浏览器下载目录（手机上一般在「下载」文件夹）；GIF 在相册里预览可能不动，发到聊天里会动。",
+ fpsOpts:["8 fps · 文件最小","12 fps · 均衡（推荐）","15 fps · 更顺滑","20 fps · 最顺滑"],
+ widthOpts:["320px · 小体积","480px · 均衡（推荐）","640px · 更清晰","原始宽度（上限 720）"],
+ faq1q:"怎么保存会动的 GIF？",faq1a:"把 X 帖子链接粘贴到上面的输入框，解析出预览后点「保存 GIF」。X 上的动图其实是 MP4 视频，这里会在你的设备上逐帧转成真正的 .gif 文件，微信、微博、论坛里都能直接动。帧率和宽度可以调：文件太大就降到 8 fps 或 320px。",
+ faq2q:"想保留 MP4 怎么办？",faq2a:"点「保存 MP4」即可。不裁剪时下载的是 X 上的原视频文件，画质最好；裁剪过选段时会在设备上重录选段输出（可能无声，格式以你的浏览器支持为准，Safari 多为 MP4，Chrome 多为 WebM）。",
+ faq3q:"手机上找不到下载的文件怎么办？",faq3a:"iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。",
+ faq4q:"需要注册吗？文件会上传吗？",faq4a:"不需要注册，也没有账号。转换和裁剪全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身，仅此而已。",
+ privacyBody:"无需注册，没有账号，不收集 cookies，不做统计追踪。\n转换与裁剪全在你的浏览器里完成，文件不上传、不留存。\n解析 X 链接时仅请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身。",
+ termsBody:"请只下载你有权保存的内容，并尊重原作者的权利。\n受保护、私密或已删除的帖子无法解析。\n本工具按现状提供，转换结果与可用性不作保证。"},
+"zh-TW":{logo1:"鯊魚",logo2:"動圖工坊",title1:"儲存 X 動圖和影片，",title2:"輕鬆剪輯與轉換。",
+ sub:"貼上 X 貼文或回覆連結即可預覽儲存 GIF / MP4，也可開啟本機影片 / GIF 在裝置上剪輯轉換。",
+ bubble:"貼連結，我幫你存動圖。",placeholder:"貼上 X 貼文連結，自動解析",paste:"貼上",parse:"解析",
+ upload:"上傳檔案",sample:"試試範例",privacy1:"檔案只在你的裝置上處理。",privacy2:"X 連結透過 FxTwitter 和 X 媒體伺服器載入。",
+ howto:"怎麼使用鯊魚動圖工坊",trim:"裁剪選段",start:"開始",end:"結束",fps:"GIF 幀率",width:"GIF 寬度",
+ saveGif:"儲存 GIF",saveMp4:"儲存 MP4",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
+ footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
+ saveToPhone:"儲存到手機",download:"下載",
+ hintIOS:"iPhone 儲存提示：點「儲存到手機」後，在分享面板選「儲存到檔案」或「儲存影像/影片」；GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
+ hintOther:"儲存提示：檔案會進瀏覽器下載目錄（手機上一般在「下載」資料夾）；GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
+ fpsOpts:["8 fps · 檔案最小","12 fps · 均衡（推薦）","15 fps · 更順暢","20 fps · 最順暢"],
+ widthOpts:["320px · 小體積","480px · 均衡（推薦）","640px · 更清晰","原始寬度（上限 720）"],
+ faq1q:"怎麼儲存會動的 GIF？",faq1a:"把 X 貼文連結貼到上方輸入框，解析出預覽後點「儲存 GIF」。X 上的動圖其實是 MP4 影片，這裡會在你的裝置上逐幀轉成真正的 .gif 檔案。幀率和寬度可以調：檔案太大就降到 8 fps 或 320px。",
+ faq2q:"想保留 MP4 怎麼辦？",faq2a:"點「儲存 MP4」即可。不裁剪時下載的是 X 上的原影片檔案，畫質最好；裁剪過選段時會在裝置上重錄選段輸出（可能無聲，格式以你的瀏覽器支援為準）。",
+ faq3q:"手機上找不到下載的檔案怎麼辦？",faq3a:"iPhone 點「儲存到手機」後，在分享面板選「儲存到檔案」或「儲存影像/影片」，再到「檔案」App 或相簿裡找。Android 一般直接進「下載」資料夾。GIF 存進相簿後預覽可能不動，傳到聊天裡就會動。",
+ faq4q:"需要註冊嗎？檔案會上傳嗎？",faq4a:"不需要註冊，也沒有帳號。轉換和裁剪全在你的瀏覽器裡完成，檔案不經過任何伺服器、不留存。解析 X 連結時會請求 FxTwitter 公開介面，並從 X 媒體伺服器載入影片本身，僅此而已。",
+ privacyBody:"無需註冊，沒有帳號，不收集 cookies，不做統計追蹤。\n轉換與裁剪全在你的瀏覽器裡完成，檔案不上傳、不留存。\n解析 X 連結時僅請求 FxTwitter 公開介面，並從 X 媒體伺服器載入影片本身。",
+ termsBody:"請只下載你有權儲存的內容，並尊重原作者的權利。\n受保護、私密或已刪除的貼文無法解析。\n本工具按現狀提供，轉換結果與可用性不作保證。"},
+"en":{logo1:"Shark ",logo2:"GIF Studio",title1:"Save GIFs and videos from X.",title2:"Trim and convert with ease.",
+ sub:"Paste an X post or reply link to preview and save a GIF or MP4, or open a local video / GIF to trim and convert on your device.",
+ bubble:"Paste a link — I'll save the GIF for you.",placeholder:"Paste an X post link to auto-detect",paste:"Paste",parse:"Parse",
+ upload:"Upload file",sample:"Try a sample",privacy1:"Your files stay on your device.",privacy2:"X links load via FxTwitter and X's media servers.",
+ howto:"How to use Shark GIF Studio",trim:"Trim",start:"Start",end:"End",fps:"GIF frame rate",width:"GIF width",
+ saveGif:"Save GIF",saveMp4:"Save MP4",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
+ footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
+ saveToPhone:"Save to phone",download:"Download",
+ hintIOS:"iPhone tip: after tapping Save, choose Save to Files or Save Image/Video in the share sheet. A GIF may look still in Photos but will animate in chats.",
+ hintOther:"Tip: files go to your browser downloads (usually the Downloads folder on phones). A GIF may look still in the gallery but will animate in chats.",
+ fpsOpts:["8 fps · smallest file","12 fps · balanced (recommended)","15 fps · smoother","20 fps · smoothest"],
+ widthOpts:["320px · small","480px · balanced (recommended)","640px · sharper","Original width (max 720)"],
+ faq1q:"How do I save an animated GIF?",faq1a:"Paste the X post link into the box above, wait for the preview, then tap Save GIF. GIFs on X are really MP4 videos; this converts them frame by frame into a true .gif file on your device. Adjust frame rate and width if the file is too big — try 8 fps or 320px.",
+ faq2q:"What if I want the MP4?",faq2a:"Tap Save MP4. Without trimming you get the original video file from X at full quality. A trimmed clip is re-recorded on your device (possibly without sound; Safari usually gives MP4, Chrome WebM).",
+ faq3q:"I can't find the downloaded file on my phone",faq3a:"On iPhone, tap Save to phone and pick Save to Files or Save Image/Video in the share sheet, then look in the Files app or Photos. On Android it usually lands in Downloads. A GIF may look still in the gallery but animates once sent in a chat.",
+ faq4q:"Do I need an account? Are files uploaded?",faq4a:"No account, no sign-up. Converting and trimming happen entirely in your browser; files never pass through a server and nothing is stored. Parsing an X link only queries the public FxTwitter API and loads the video from X's media servers.",
+ privacyBody:"No sign-up, no account, no cookies, no analytics.\nConverting and trimming happen entirely in your browser; files are never uploaded or stored.\nParsing an X link only queries the public FxTwitter API and loads the video from X's media servers.",
+ termsBody:"Only download content you have the right to save, and respect the original creators' rights.\nProtected, private, or deleted posts can't be parsed.\nThis tool is provided as-is, with no guarantee of results or availability."},
+"ja":{logo1:"サメ",logo2:"GIF工房",title1:"XのGIFと動画を保存。",title2:"切り取りも変換も簡単。",
+ sub:"Xの投稿や返信のリンクを貼るとプレビューしてGIF / MP4を保存できます。ローカルの動画 / GIFを開いて端末上で切り取り・変換もできます。",
+ bubble:"リンクを貼って。GIFを保存するよ。",placeholder:"Xの投稿リンクを貼ると自動解析",paste:"貼り付け",parse:"解析",
+ upload:"ファイルをアップロード",sample:"サンプルを試す",privacy1:"ファイルはあなたの端末上でのみ処理されます。",privacy2:"XのリンクはFxTwitterとXのメディアサーバーから読み込まれます。",
+ howto:"サメGIF工房の使い方",trim:"切り取り",start:"開始",end:"終了",fps:"GIFフレームレート",width:"GIFの幅",
+ saveGif:"GIFを保存",saveMp4:"MP4を保存",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
+ footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
+ saveToPhone:"スマホに保存",download:"ダウンロード",
+ hintIOS:"iPhoneのヒント：保存をタップしたら共有シートで「ファイルに保存」または「画像/ビデオを保存」を選んでください。GIFは写真アプリでは止まって見えても、チャットでは動きます。",
+ hintOther:"ヒント：ファイルはブラウザのダウンロード先（スマホでは通常「ダウンロード」フォルダ）に入ります。GIFはギャラリーでは止まって見えても、チャットでは動きます。",
+ fpsOpts:["8 fps · 最小サイズ","12 fps · バランス（おすすめ）","15 fps · なめらか","20 fps · 最もなめらか"],
+ widthOpts:["320px · 小さい","480px · バランス（おすすめ）","640px · 高画質","元の幅（最大720）"],
+ faq1q:"動くGIFを保存するには？",faq1a:"Xの投稿リンクを上の入力欄に貼り、プレビューが出たら「GIFを保存」をタップしてください。XのGIFは実際はMP4動画で、ここでは端末上で1フレームずつ本物の.gifに変換します。ファイルが大きい場合は8 fpsや320pxに下げてください。",
+ faq2q:"MP4のまま保存したい場合は？",faq2a:"「MP4を保存」をタップしてください。切り取らなければX上の元の動画ファイルが最高画質で保存されます。切り取った部分は端末上で再録画されます（無音の場合あり。Safariは主にMP4、ChromeはWebM）。",
+ faq3q:"スマホでダウンロードしたファイルが見つからない",faq3a:"iPhoneでは「スマホに保存」の後、共有シートで「ファイルに保存」または「画像/ビデオを保存」を選び、「ファイル」アプリや写真で探してください。Androidでは通常「ダウンロード」フォルダに入ります。",
+ faq4q:"登録は必要？ファイルはアップロードされる？",faq4a:"登録もアカウントも不要です。変換と切り取りはすべてブラウザ内で行われ、ファイルがサーバーを通ることはなく、保存もされません。Xリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
+ privacyBody:"登録不要、アカウントなし、cookie収集なし、アクセス解析なし。\n変換と切り取りはすべてブラウザ内で行われ、ファイルはアップロードも保存もされません。\nXリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
+ termsBody:"保存する権利のあるコンテンツのみダウンロードし、原作者の権利を尊重してください。\n非公開・削除済みの投稿は解析できません。\n本ツールは現状のまま提供され、結果や可用性は保証されません。"},
+"ko":{logo1:"상어 ",logo2:"GIF 공방",title1:"X의 GIF와 동영상을 저장하세요.",title2:"자르기와 변환도 쉽게.",
+ sub:"X 게시물이나 답글 링크를 붙여넣으면 미리보기 후 GIF / MP4로 저장할 수 있고, 로컬 동영상 / GIF를 열어 기기에서 자르고 변환할 수도 있습니다.",
+ bubble:"링크를 붙여넣어 봐. GIF를 저장해 줄게.",placeholder:"X 게시물 링크를 붙여넣으면 자동 분석",paste:"붙여넣기",parse:"분석",
+ upload:"파일 업로드",sample:"샘플 시도",privacy1:"파일은 사용자의 기기에서만 처리됩니다.",privacy2:"X 링크는 FxTwitter와 X 미디어 서버에서 불러옵니다.",
+ howto:"상어 GIF 공방 사용법",trim:"구간 자르기",start:"시작",end:"종료",fps:"GIF 프레임률",width:"GIF 너비",
+ saveGif:"GIF 저장",saveMp4:"MP4 저장",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
+ footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
+ saveToPhone:"휴대폰에 저장",download:"다운로드",
+ hintIOS:"iPhone 팁: 저장을 누른 뒤 공유 시트에서 '파일에 저장' 또는 '이미지/동영상 저장'을 선택하세요. GIF는 사진 앱에서 멈춰 보여도 채팅에서는 움직입니다.",
+ hintOther:"팁: 파일은 브라우저 다운로드 폴더(휴대폰에서는 보통 '다운로드' 폴더)에 저장됩니다. GIF는 갤러리에서 멈춰 보여도 채팅에서는 움직입니다.",
+ fpsOpts:["8 fps · 가장 작은 파일","12 fps · 균형(추천)","15 fps · 더 부드럽게","20 fps · 가장 부드럽게"],
+ widthOpts:["320px · 작은 용량","480px · 균형(추천)","640px · 더 선명하게","원본 너비(최대 720)"],
+ faq1q:"움직이는 GIF를 어떻게 저장하나요?",faq1a:"X 게시물 링크를 위 입력란에 붙여넣고 미리보기가 나오면 'GIF 저장'을 누르세요. X의 GIF는 실제로 MP4 동영상이며, 여기서 기기에서 프레임 단위로 진짜 .gif 파일로 변환합니다. 파일이 크면 8 fps나 320px로 낮추세요.",
+ faq2q:"MP4로 보관하고 싶다면?",faq2a:"'MP4 저장'을 누르세요. 자르지 않으면 X의 원본 동영상 파일을 최고 화질로 받습니다. 자른 구간은 기기에서 다시 녹화됩니다(무음일 수 있으며 Safari는 주로 MP4, Chrome은 WebM).",
+ faq3q:"휴대폰에서 다운로드한 파일을 찾을 수 없어요",faq3a:"iPhone에서는 '휴대폰에 저장'을 누른 뒤 공유 시트에서 '파일에 저장' 또는 '이미지/동영상 저장'을 선택하고 파일 앱이나 사진에서 찾으세요. Android에서는 보통 '다운로드' 폴더에 들어갑니다.",
+ faq4q:"가입이 필요한가요? 파일이 업로드되나요?",faq4a:"가입도 계정도 필요 없습니다. 변환과 자르기는 모두 브라우저 안에서 이뤄지며 파일이 서버를 거치지 않고 저장되지도 않습니다. X 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
+ privacyBody:"가입 없음, 계정 없음, 쿠키 수집 없음, 통계 추적 없음.\n변환과 자르기는 모두 브라우저 안에서 이뤄지며 파일은 업로드되거나 저장되지 않습니다.\nX 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
+ termsBody:"저장할 권리가 있는 콘텐츠만 다운로드하고 원작자의 권리를 존중하세요.\n비공개이거나 삭제된 게시물은 분석할 수 없습니다.\n이 도구는 있는 그대로 제공되며 결과나 가용성을 보장하지 않습니다."}
+};
+var curLang="zh-CN";
+function T(k){ var d=I18N[curLang]||I18N["zh-CN"]; return d[k]!=null?d[k]:(I18N["zh-CN"][k]||k); }
+function applyLang(lang){
+  if(!I18N[lang]) lang="zh-CN";
+  curLang=lang;
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    el.textContent=T(el.getAttribute("data-i18n"));
+  });
+  input.placeholder=T("placeholder");
+  var fps=$("fpsSel"), wid=$("widthSel");
+  T("fpsOpts").forEach(function(t,i){ if(fps.options[i]) fps.options[i].textContent=t; });
+  T("widthOpts").forEach(function(t,i){ if(wid.options[i]) wid.options[i].textContent=t; });
+  document.querySelectorAll("#langMenu button").forEach(function(b){
+    var on=b.getAttribute("data-lang")===lang;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-checked",on?"true":"false");
+  });
+  $("autoState").textContent=autoDetect?T("on"):T("off");
+  $("saveHint").textContent=saveHintText();
+  syncPasteBtn();
+}
+/* 顶部语言菜单 */
+var globeBtn=$("globeBtn"), langMenu=$("langMenu");
+function setLangMenu(open){
+  langMenu.classList.toggle("show",open);
+  globeBtn.setAttribute("aria-expanded",open?"true":"false");
+}
+globeBtn.addEventListener("click",function(e){
+  e.stopPropagation();
+  setLangMenu(!langMenu.classList.contains("show"));
+});
+langMenu.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-lang]");
+  if(!b) return;
+  applyLang(b.getAttribute("data-lang"));
+  setLangMenu(false);
+});
+document.addEventListener("click",function(e){
+  if(!langMenu.contains(e.target)) setLangMenu(false);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ setLangMenu(false); closeModal(); }
+});
+/* 气泡关闭 */
+$("bubbleClose").addEventListener("click",function(){
+  $("bubble").style.display="none";
+});
+/* 怎么使用展开 */
+$("howtoToggle").addEventListener("click",function(){
+  var box=$("faqBox"), open=!box.classList.contains("show");
+  box.classList.toggle("show",open);
+  this.setAttribute("aria-expanded",open?"true":"false");
+});
+/* 自动识别开关 */
+$("autoToggle").addEventListener("click",function(){
+  autoDetect=!autoDetect;
+  this.setAttribute("aria-pressed",autoDetect?"true":"false");
+  var st=$("autoState");
+  st.textContent=autoDetect?T("on"):T("off");
+  st.classList.toggle("off",!autoDetect);
+});
+/* 隐私 / 条款弹窗 */
+function openModal(titleKey,bodyKey){
+  $("modalTitle").textContent=T(titleKey);
+  $("modalBody").textContent=T(bodyKey);
+  $("modal").classList.add("show");
+}
+function closeModal(){ $("modal").classList.remove("show"); }
+$("privacyLink").addEventListener("click",function(){ openModal("privacy","privacyBody"); });
+$("termsLink").addEventListener("click",function(){ openModal("terms","termsBody"); });
+$("modalClose").addEventListener("click",closeModal);
+$("modal").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+applyLang("zh-CN");
+
 </script>
 </body>
 </html>
