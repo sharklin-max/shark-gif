@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="鲨鱼动图工坊：粘贴 X 帖子链接，预览并保存真 GIF 或 MP4，可裁剪选段、调帧率和宽度；也可打开本地视频/GIF 转换。全程在你的设备上处理，不上传、不留存、无需注册。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="鲨鱼动图工坊 · 保存 X 动图和视频" />
+<meta property="og:description" content="贴 X 链接就能存真 GIF 或 MP4，还能裁剪转换。文件只在你的设备上处理，不上传不留存。" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="鲨鱼动图工坊 · 保存 X 动图和视频" />
+<meta name="twitter:description" content="贴 X 链接就能存真 GIF 或 MP4，还能裁剪转换。本地处理，不上传不留存。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 12 L78 78 Q50 64 22 78 Z' fill='%232f9e6e'/%3E%3C/svg%3E" />
+<title>鲨鱼动图工坊 · 保存 X 动图和视频</title>
+<style>
+  :root{
+    --bg:#fdf8ec; --ink:#23204d; --ink-soft:#5a5680;
+    --green:#9ede5a; --green-deep:#57b53a; --teal:#2f9e6e;
+    --yellow:#fff0a8; --card:#ffffff; --line:#23204d;
+    --danger:#d64545; --radius:18px;
+    --shadow:0 3px 0 var(--ink);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background-color:var(--bg);
+    background-image:radial-gradient(#e8dfc4 1.3px, transparent 1.4px);
+    background-size:22px 22px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select,summary{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+  header{text-align:center}
+  h1{margin:0;font-size:clamp(30px,8vw,42px);font-weight:900;letter-spacing:.02em;line-height:1.15}
+  h1 .hl{color:var(--green-deep)}
+  .sub{margin:10px 0 0;font-size:16px;font-weight:700;color:var(--ink)}
+  .sub2{margin:6px auto 0;max-width:440px;font-size:13.5px;line-height:1.65;color:var(--ink-soft)}
+
+  .mascot-row{display:flex;align-items:flex-end;gap:10px;margin:26px 2px 0}
+  .mascot{flex:0 0 auto;width:104px;height:auto;display:block}
+  .bubble{
+    position:relative;flex:1;background:var(--yellow);
+    border:2px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:12px 14px;margin-bottom:14px;
+  }
+  .bubble::before{
+    content:"";position:absolute;left:-9px;bottom:22px;width:14px;height:14px;
+    background:var(--yellow);border-left:2px solid var(--line);border-bottom:2px solid var(--line);
+    transform:rotate(45deg);
+  }
+  .bubble p{margin:0;font-size:15px;font-weight:800;line-height:1.5}
+  .bubble span{display:block;margin-top:2px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
+
+  .input-card{
+    display:flex;align-items:center;gap:8px;background:var(--card);
+    border:2.5px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--ink);
+    padding:8px 8px 8px 16px;margin-top:6px;
+  }
+  .input-card svg{flex:0 0 auto}
+  .input-card input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font-size:16px;font-weight:600;padding:10px 2px;
+  }
+  .input-card input::placeholder{color:#a49ec4;font-weight:500}
+  .btn{
+    border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    background:var(--card);font-weight:800;font-size:15px;padding:10px 18px;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    transition:transform .06s ease, box-shadow .06s ease;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+  .btn[disabled]{opacity:.55;pointer-events:none}
+  .btn-green{background:var(--green)}
+  .btn-yellow{background:var(--yellow)}
+  .btn-big{flex:1;font-size:16.5px;padding:14px 10px;border-radius:16px}
+  .row-btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .privacy{margin:18px auto 0;text-align:center;font-size:13px;line-height:1.7;color:var(--ink-soft);max-width:430px}
+  .privacy b{color:var(--ink)}
+
+  .status{margin-top:16px;display:none}
+  .status.show{display:block}
+  .status .box{
+    border:2px solid var(--line);border-radius:14px;background:#fff;
+    padding:12px 16px;font-size:14px;font-weight:700;line-height:1.6;box-shadow:var(--shadow);
+  }
+  .status.error .box{background:#ffe9e9;color:#8c2323}
+  .status .spin{display:inline-block;width:14px;height:14px;border:3px solid #d8d2f2;border-top-color:var(--teal);border-radius:50%;vertical-align:-2px;margin-right:8px;animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.status .spin{animation:none}}
+
+  .panel{
+    display:none;margin-top:22px;background:var(--card);
+    border:2.5px solid var(--line);border-radius:22px;box-shadow:0 4px 0 var(--ink);
+    padding:16px;
+  }
+  .panel.show{display:block}
+  .media-meta{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6;margin:0 2px 10px;word-break:break-all}
+  .media-meta b{color:var(--ink)}
+  .chips{display:none;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chips.show{display:flex}
+  .chip{
+    border:2px solid var(--line);border-radius:999px;background:#fff;
+    font-weight:800;font-size:13.5px;padding:7px 14px;min-height:38px;box-shadow:0 2px 0 var(--ink);
+  }
+  .chip.on{background:var(--green)}
+  .stage{
+    border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#14122e;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stage video,.stage img{display:block;width:100%;max-height:52vh;object-fit:contain;background:#14122e}
+  .trim{margin-top:16px}
+  .trim-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .trim-head h3{margin:0;font-size:15px;font-weight:900}
+  .trim-times{font-size:13.5px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+  .slider-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .slider-row label{flex:0 0 34px;font-size:13px;font-weight:800;color:var(--ink-soft)}
+  .slider-row output{flex:0 0 52px;text-align:right;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--green-deep);cursor:pointer}
+  .trim-note{font-size:12.5px;color:var(--ink-soft);margin:4px 0 0;line-height:1.6}
+  .opts{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .opt{flex:1;min-width:140px}
+  .opt label{display:block;font-size:13px;font-weight:800;color:var(--ink-soft);margin-bottom:6px}
+  .opt select{
+    width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;
+    background:#fff;font-weight:800;font-size:15px;padding:8px 10px;box-shadow:0 2px 0 var(--ink);
+  }
+  .est{font-size:12.5px;color:var(--ink-soft);margin:10px 2px 0;line-height:1.6}
+  .actions{display:flex;gap:12px;margin-top:16px}
+  .progress{display:none;margin-top:16px}
+  .progress.show{display:block}
+  .bar{height:16px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--green) 0 12px,var(--green-deep) 12px 24px);transition:width .15s ease}
+  .progress p{margin:8px 2px 0;font-size:13.5px;font-weight:800}
+  .result{display:none;margin-top:16px;border:2px dashed var(--teal);border-radius:16px;padding:14px;background:#f2fbf0}
+  .result.show{display:block}
+  .result img{max-width:100%;max-height:40vh;display:block;margin:0 auto;border-radius:10px;border:2px solid var(--line);background:#fff}
+  .result .rinfo{margin:12px 0 0;font-size:14px;font-weight:800;line-height:1.65;text-align:center}
+  .result .rtip{margin:4px 0 0;font-size:12.5px;color:var(--ink-soft);line-height:1.65;text-align:center}
+  .result .btn{width:100%;margin-top:12px}
+  .save-hint{font-size:12.5px;color:var(--ink-soft);line-height:1.7;margin:14px 2px 0}
+
+  .faq{margin-top:34px}
+  .faq h2{font-size:19px;font-weight:900;margin:0 0 12px;text-align:center}
+  details{
+    background:#fff;border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    margin-bottom:10px;padding:0 16px;
+  }
+  summary{cursor:pointer;font-weight:800;font-size:15px;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"＋";font-weight:900;color:var(--green-deep);flex:0 0 auto}
+  details[open] summary::after{content:"－"}
+  details p{margin:0 0 16px;font-size:14px;line-height:1.75;color:#3d3a63}
+  footer{margin-top:30px;text-align:center;font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  @media (max-width:420px){
+    .mascot{width:84px}
+    .actions{flex-direction:column}
+    .btn-big{width:100%}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>鲨鱼<span class="hl">动图</span>工坊</h1>
+    <p class="sub">保存 X 动图和视频，可剪辑转换</p>
+    <p class="sub2">粘贴 X 帖子或回复链接，预览后存成真 GIF 或 MP4；也可以打开本地视频 / GIF，在设备上裁剪转换。</p>
+  </header>
+
+  <div class="mascot-row" aria-hidden="true">
+    <svg class="mascot" viewBox="0 0 140 118" role="img" aria-label="鲨鱼吉祥物">
+      <path d="M70 6 L88 34 L52 34 Z" fill="#2f9e6e" stroke="#23204d" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M16 78 Q14 38 52 28 Q70 24 88 28 Q126 38 124 78 Q124 104 96 110 L44 110 Q16 104 16 78 Z" fill="#7cc7e8" stroke="#23204d" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M34 84 Q70 70 106 84 Q104 106 82 110 L58 110 Q36 106 34 84 Z" fill="#ffffff"/>
+      <circle cx="50" cy="60" r="7.5" fill="#23204d"/>
+      <circle cx="90" cy="60" r="7.5" fill="#23204d"/>
+      <circle cx="52.5" cy="57.5" r="2.4" fill="#fff"/>
+      <circle cx="92.5" cy="57.5" r="2.4" fill="#fff"/>
+      <ellipse cx="36" cy="74" rx="7" ry="4.5" fill="#ffb3c2"/>
+      <ellipse cx="104" cy="74" rx="7" ry="4.5" fill="#ffb3c2"/>
+      <path d="M52 82 Q70 96 88 82 Q84 94 76 96 L72 88 L66 96 Q56 94 52 82 Z" fill="#23204d"/>
+      <path d="M58 86 L62 86 L60 91 Z M68 88 L72 88 L70 93 Z M78 86 L82 86 L80 91 Z" fill="#fff"/>
+    </svg>
+    <div class="bubble">
+      <p>会动的，我都想存下来。</p>
+      <span>贴链接进来，GIF 和 MP4 都能拿走。</span>
+    </div>
+  </div>
+
+  <div class="input-card">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5a5680" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+    <input id="linkInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="粘贴 X 帖子链接，自动解析" aria-label="X 帖子链接" />
+    <button id="pasteBtn" class="btn btn-green" type="button">粘贴</button>
+  </div>
+
+  <div class="row-btns">
+    <button id="uploadBtn" class="btn" type="button">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      上传文件
+    </button>
+    <button id="sampleBtn" class="btn btn-yellow" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+      试试示例
+    </button>
+    <input id="fileInput" type="file" accept="video/*,image/gif,.mp4,.mov,.webm,.m4v,.gif" hidden />
+  </div>
+
+  <p class="privacy"><b>文件只在你的设备上处理，不上传、不留存。</b><br/>X 链接经 FxTwitter 与 X 媒体服务器加载；无需注册。</p>
+
+  <div id="status" class="status" role="status" aria-live="polite"><div class="box" id="statusBox"></div></div>
+
+  <section id="panel" class="panel" aria-label="预览与保存">
+    <p class="media-meta" id="mediaMeta"></p>
+    <div class="chips" id="chips"></div>
+    <div class="stage" id="stage"></div>
+
+    <div class="trim" id="trimBox">
+      <div class="trim-head">
+        <h3>裁剪选段</h3>
+        <span class="trim-times" id="trimTimes"></span>
+      </div>
+      <div class="slider-row">
+        <label for="startRange">开始</label>
+        <input id="startRange" type="range" min="0" max="0" step="0.1" value="0" />
+        <output id="startOut">0.0s</output>
+      </div>
+      <div class="slider-row">
+        <label for="endRange">结束</label>
+        <input id="endRange" type="range" min="0" max="0" step="0.1" value="0" />
+        <output id="endOut">0.0s</output>
+      </div>
+      <p class="trim-note" id="trimNote">拖动滑杆选一段，保存时只输出选段；不动就是整段。预览会在选段内循环播放。</p>
+    </div>
+
+    <div class="opts">
+      <div class="opt">
+        <label for="fpsSel">GIF 帧率</label>
+        <select id="fpsSel">
+          <option value="8">8 fps · 文件最小</option>
+          <option value="12" selected>12 fps · 均衡（推荐）</option>
+          <option value="15">15 fps · 更顺滑</option>
+          <option value="20">20 fps · 最顺滑</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label for="widthSel">GIF 宽度</label>
+        <select id="widthSel">
+          <option value="320">320px · 小体积</option>
+          <option value="480" selected>480px · 均衡（推荐）</option>
+          <option value="640">640px · 更清晰</option>
+          <option value="0">原始宽度（上限 720）</option>
+        </select>
+      </div>
+    </div>
+    <p class="est" id="estText"></p>
+
+    <div class="actions">
+      <button id="saveGifBtn" class="btn btn-green btn-big" type="button">保存 GIF</button>
+      <button id="saveMp4Btn" class="btn btn-yellow btn-big" type="button">保存 MP4</button>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="bar"><i id="progressBar"></i></div>
+      <p id="progressText"></p>
+    </div>
+
+    <div class="result" id="result">
+      <img id="resultImg" alt="生成的动图预览" hidden />
+      <p class="rinfo" id="resultInfo"></p>
+      <p class="rtip" id="resultTip"></p>
+      <button id="resultSaveBtn" class="btn btn-green btn-big" type="button">保存到手机</button>
+    </div>
+
+    <p class="save-hint" id="saveHint"></p>
+  </section>
+
+  <section class="faq">
+    <h2>常见问题</h2>
+    <details>
+      <summary>怎么保存会动的 GIF？</summary>
+      <p>把 X 帖子链接粘贴到上面的输入框，解析出预览后点「保存 GIF」。X 上的动图其实是 MP4 视频，这里会在你的设备上逐帧转成真正的 .gif 文件，微信、微博、论坛里都能直接动。帧率和宽度可以调：文件太大就降到 8 fps 或 320px。</p>
+    </details>
+    <details>
+      <summary>想保留 MP4 怎么办？</summary>
+      <p>点「保存 MP4」即可。不裁剪时下载的是 X 上的原视频文件，画质最好；裁剪过选段时会在设备上重录选段输出（可能无声，格式以你的浏览器支持为准，Safari 多为 MP4，Chrome 多为 WebM）。</p>
+    </details>
+    <details>
+      <summary>手机上找不到下载的文件怎么办？</summary>
+      <p>iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。</p>
+    </details>
+    <details>
+      <summary>需要注册吗？文件会上传吗？</summary>
+      <p>不需要注册，也没有账号。转换和裁剪全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身，仅此而已。</p>
+    </details>
+  </section>
+
+  <footer>
+    鲨鱼动图工坊 · 本地处理，不上传不留存<br/>
+    请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。
+  </footer>
+</main>
+
+<script>
+"use strict";
+/* ============ 工具 ============ */
+var $ = function(id){ return document.getElementById(id); };
+function fmtTime(s){ if(!isFinite(s)||s<0)s=0; var m=Math.floor(s/60), r=s-m*60; return (m>0?m+":":"")+(r<10&&m>0?"0":"")+r.toFixed(1)+"s"; }
+function fmtSize(b){ if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFixed(0)+" KB"; return (b/1048576).toFixed(2)+" MB"; }
+function clamp(v,a,b){ return Math.min(b,Math.max(a,v)); }
+function isIOS(){
+  var ua=navigator.userAgent||"";
+  return /iPhone|iPad|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+var statusEl=$("status"), statusBox=$("statusBox");
+function setStatus(msg,isError,loading){
+  if(!msg){ statusEl.className="status"; statusBox.innerHTML=""; return; }
+  statusEl.className="status show"+(isError?" error":"");
+  statusBox.innerHTML=(loading?'<span class="spin"></span>':"")+msg;
+}
+
+/* ============ 状态 ============ */
+var state={
+  kind:null,            // 'x' | 'file' | 'direct'
+  items:[],             // [{url, convUrl, type:'video'|'gif', width, height, duration, thumb}]
+  current:0,
+  author:"", tweetId:"", text:"",
+  file:null, objectUrl:null, fileIsGif:false, gifFrames:null, // gifFrames: {frames:[{bitmap,duration}], duration, width, height}
+  duration:0, trimStart:0, trimEnd:0,
+  busy:false, pendingTrimEnd:null, lastParsed:""
+};
+var previewVideo=null, previewImg=null;
+
+function curItem(){ return state.items[state.current]||null; }
+function isTrimmed(){
+  return state.duration>0 && (state.trimStart>0.05 || state.trimEnd<state.duration-0.05);
+}
+
+/* ============ 保存文件（iPhone 走分享面板） ============ */
+async function saveBlob(blob, filename){
+  var file=null;
+  try{ file=new File([blob],filename,{type:blob.type||"application/octet-stream"}); }catch(e){}
+  if(file && isIOS() && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); return "shared"; }
+    catch(e){ if(e && e.name==="AbortError") return "cancelled"; }
+  }
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  return "downloaded";
+}
+function saveHintText(){
+  return isIOS()
+    ? "iPhone 保存提示：点「保存到手机」后，在分享面板选「存储到文件」或「存储图像/视频」；GIF 在相册里预览可能不动，发到聊天里会动。"
+    : "保存提示：文件会进浏览器下载目录（手机上一般在「下载」文件夹）；GIF 在相册里预览可能不动，发到聊天里会动。";
+}
+
+/* ============ GIF 编码器（中位切分调色板 + LZW，纯本地） ============ */
+function medianCutPalette(pixels, maxColors){
+  // pixels: Uint8ClampedArray RGBA；采样后做中位切分
+  var total=pixels.length/4;
+  var step=Math.max(1,Math.floor(total/16384));
+  var samples=[];
+  for(var i=0;i<total;i+=step){
+    var o=i*4;
+    samples.push([pixels[o],pixels[o+1],pixels[o+2]]);
+  }
+  if(samples.length===0) samples.push([0,0,0]);
+  var boxes=[samples];
+  while(boxes.length<maxColors){
+    var bestIdx=-1,bestRange=-1,bestCh=0;
+    for(var bi=0;bi<boxes.length;bi++){
+      var box=boxes[bi];
+      if(box.length<2) continue;
+      var mn=[255,255,255],mx=[0,0,0];
+      for(var j=0;j<box.length;j++){
+        for(var c=0;c<3;c++){
+          if(box[j][c]<mn[c])mn[c]=box[j][c];
+          if(box[j][c]>mx[c])mx[c]=box[j][c];
+        }
+      }
+      for(var c2=0;c2<3;c2++){
+        var range=mx[c2]-mn[c2];
+        if(range>bestRange){ bestRange=range; bestIdx=bi; bestCh=c2; }
+      }
+    }
+    if(bestIdx<0||bestRange<=0) break;
+    var target=boxes.splice(bestIdx,1)[0];
+    target.sort(function(a,b){ return a[bestCh]-b[bestCh]; });
+    var mid=Math.floor(target.length/2);
+    boxes.push(target.slice(0,mid), target.slice(mid));
+  }
+  var palette=[];
+  for(var k=0;k<boxes.length;k++){
+    var b=boxes[k], sr=0,sg=0,sb=0;
+    for(var m=0;m<b.length;m++){ sr+=b[m][0]; sg+=b[m][1]; sb+=b[m][2]; }
+    var n=Math.max(1,b.length);
+    palette.push([Math.round(sr/n),Math.round(sg/n),Math.round(sb/n)]);
+  }
+  while(palette.length<256) palette.push([0,0,0]);
+  return palette;
+}
+function mapToIndices(pixels,palette){
+  var total=pixels.length/4;
+  var indices=new Uint8Array(total);
+  var cache=new Map();
+  for(var i=0;i<total;i++){
+    var o=i*4, r=pixels[o], g=pixels[o+1], b=pixels[o+2];
+    var key=((r>>3)<<10)|((g>>3)<<5)|(b>>3);
+    var idx=cache.get(key);
+    if(idx===undefined){
+      var best=0,bestD=Infinity;
+      for(var p=0;p<256;p++){
+        var pr=palette[p][0]-r, pg=palette[p][1]-g, pb=palette[p][2]-b;
+        var d=pr*pr*3+pg*pg*4+pb*pb*2;
+        if(d<bestD){ bestD=d; best=p; if(d===0)break; }
+      }
+      idx=best; cache.set(key,idx);
+    }
+    indices[i]=idx;
+  }
+  return indices;
+}
+function lzwEncode(indices){
+  var MIN=8, CLEAR=256, EOI=257;
+  var next=EOI+1, codeSize=MIN+1;
+  var dict=new Map();
+  var out=[]; var cur=0, curBits=0;
+  function emit(code){
+    cur|=code<<curBits; curBits+=codeSize;
+    while(curBits>=8){ out.push(cur&255); cur>>=8; curBits-=8; }
+  }
+  emit(CLEAR);
+  var prefix=indices[0];
+  for(var i=1;i<indices.length;i++){
+    var k=indices[i], key=(prefix<<8)|k;
+    var existing=dict.get(key);
+    if(existing!==undefined){ prefix=existing; continue; }
+    emit(prefix);
+    if(next<4096){
+      dict.set(key,next); next++;
+      if(next-1>=(1<<codeSize) && codeSize<12) codeSize++;
+    }else{
+      emit(CLEAR); dict.clear(); next=EOI+1; codeSize=MIN+1;
+    }
+    prefix=k;
+  }
+  emit(prefix); emit(EOI);
+  if(curBits>0) out.push(cur&255);
+  return out;
+}
+function GifWriter(width,height){
+  this.width=width; this.height=height; this.chunks=[];
+  var head=[];
+  function pushStr(s){ for(var i=0;i<s.length;i++) head.push(s.charCodeAt(i)); }
+  function push16(v){ head.push(v&255,(v>>8)&255); }
+  pushStr("GIF89a"); push16(width); push16(height);
+  head.push(0x70,0,0); // 无全局调色板
+  pushStr("!\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00"); // 无限循环
+  this.chunks.push(new Uint8Array(head));
+}
+GifWriter.prototype.addFrame=function(imageData,delayCs){
+  var palette=medianCutPalette(imageData.data,256);
+  var indices=mapToIndices(imageData.data,palette);
+  var bytes=[];
+  function push16(v){ bytes.push(v&255,(v>>8)&255); }
+  // 图形控制扩展
+  bytes.push(0x21,0xF9,0x04,0x00, delayCs&255,(delayCs>>8)&255, 0x00,0x00);
+  // 图像描述符（带局部调色板）
+  bytes.push(0x2C); push16(0); push16(0); push16(this.width); push16(this.height);
+  bytes.push(0x87); // 局部调色板，256 色
+  for(var p=0;p<256;p++){ bytes.push(palette[p][0],palette[p][1],palette[p][2]); }
+  bytes.push(8); // LZW 最小码长
+  var coded=lzwEncode(indices);
+  for(var i=0;i<coded.length;i+=255){
+    var block=coded.slice(i,i+255);
+    bytes.push(block.length);
+    for(var j=0;j<block.length;j++) bytes.push(block[j]);
+  }
+  bytes.push(0);
+  this.chunks.push(new Uint8Array(bytes));
+};
+GifWriter.prototype.finish=function(){
+  this.chunks.push(new Uint8Array([0x3B]));
+  return new Blob(this.chunks,{type:"image/gif"});
+};
+
+/* ============ X 链接解析 ============ */
+function parseXLink(text){
+  if(!text) return null;
+  var m=text.match(/(?:x\.com|twitter\.com)\/(?:#!\/)?([A-Za-z0-9_]{1,30})\/status(?:es)?\/(\d+)/i);
+  if(m) return {user:m[1], id:m[2]};
+  var m2=text.match(/(?:x\.com|twitter\.com)\/i\/status\/(\d+)/i);
+  if(m2) return {user:"i", id:m2[1]};
+  return null;
+}
+async function fetchFx(user,id){
+  var res=await fetch("https://api.fxtwitter.com/"+encodeURIComponent(user)+"/status/"+id);
+  if(!res.ok) throw new Error("fx "+res.status);
+  var data=await res.json();
+  if(!data || data.code!==200 || !data.tweet) throw new Error("fx code "+(data&&data.code));
+  var t=data.tweet, media=t.media||{};
+  var list=media.all||media.videos||[];
+  var items=[];
+  list.forEach(function(v){
+    if(v.type!=="video" && v.type!=="gif") return;
+    var variants=(v.variants||[]).filter(function(x){ return x.content_type==="video/mp4" && x.url; })
+      .sort(function(a,b){ return (a.bitrate||0)-(b.bitrate||0); });
+    var conv=v.url;
+    if(variants.length){
+      var pick=variants[0];
+      variants.forEach(function(x){ if((x.bitrate||0)<=1000000) pick=x; });
+      conv=pick.url;
+    }
+    items.push({
+      url:v.url, convUrl:conv, type:v.type,
+      width:v.width||0, height:v.height||0, duration:v.duration||0,
+      thumb:v.thumbnail_url||""
+    });
+  });
+  return {author:(t.author&&t.author.screen_name)||user, text:t.text||"", items:items};
+}
+async function fetchVx(user,id){
+  var res=await fetch("https://api.vxtwitter.com/"+encodeURIComponent(user)+"/status/"+id);
+  if(!res.ok) throw new Error("vx "+res.status);
+  var data=await res.json();
+  var items=[];
+  (data.media_extended||[]).forEach(function(v){
+    if(v.type!=="video" && v.type!=="gif") return;
+    items.push({url:v.url, convUrl:v.url, type:v.type,
+      width:(v.size&&v.size.width)||0, height:(v.size&&v.size.height)||0,
+      duration:v.duration_millis?v.duration_millis/1000:0, thumb:v.thumbnail_url||""});
+  });
+  if(!items.length && data.mediaURLs){
+    data.mediaURLs.forEach(function(u){
+      if(/\.mp4($|\?)/.test(u)) items.push({url:u,convUrl:u,type:"video",width:0,height:0,duration:0,thumb:""});
+    });
+  }
+  return {author:data.user_screen_name||user, text:data.text||"", items:items};
+}
+
+async function parseLink(raw){
+  var text=(raw||"").trim();
+  if(!text || state.busy) return;
+  var link=parseXLink(text);
+  if(!link){
+    if(/^https?:\/\/\S+\.(mp4|webm|mov|gif)(\?\S*)?$/i.test(text)){
+      loadDirect(text); return;
+    }
+    setStatus("没认出这是 X 帖子链接。贴形如 x.com/用户名/status/数字 的链接，或者直接上传本地文件。",true);
+    return;
+  }
+  state.busy=true; setBusyUI();
+  setStatus("正在解析这条帖子…",false,true);
+  try{
+    var result=null, lastErr=null;
+    try{ result=await fetchFx(link.user,link.id); }
+    catch(e){ lastErr=e; result=await fetchVx(link.user,link.id); }
+    if(!result.items.length){
+      setStatus("这条帖子里没有视频或动图（可能只有图片或文字）。换一条带视频/GIF 的帖子试试。",true);
+      return;
+    }
+    state.kind="x"; state.items=result.items; state.current=0;
+    state.author=result.author; state.tweetId=link.id; state.text=result.text;
+    state.file=null; state.fileIsGif=false; state.gifFrames=null;
+    state.lastParsed=text;
+    setStatus("");
+    showPanel();
+  }catch(e){
+    setStatus("解析失败：帖子可能已删除、设为私密、受保护，或网络接口暂时不可用。确认链接能在 X 里打开后再试。",true);
+  }finally{
+    state.busy=false; setBusyUI();
+  }
+}
+function loadDirect(url){
+  var isGif=/\.gif($|\?)/i.test(url);
+  state.kind="direct"; state.author=""; state.tweetId=""; state.text="";
+  state.file=null; state.fileIsGif=isGif; state.gifFrames=null;
+  state.items=[{url:url,convUrl:url,type:isGif?"gif":"video",width:0,height:0,duration:0,thumb:""}];
+  state.current=0; state.lastParsed=url;
+  setStatus("");
+  showPanel();
+}
+
+/* ============ 本地文件 ============ */
+async function loadFile(file){
+  if(!file) return;
+  if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.objectUrl=URL.createObjectURL(file);
+  state.file=file; state.kind="file"; state.author=""; state.tweetId=""; state.text="";
+  state.fileIsGif=(file.type==="image/gif" || /\.gif$/i.test(file.name));
+  state.gifFrames=null;
+  state.items=[{url:state.objectUrl,convUrl:state.objectUrl,
+    type:state.fileIsGif?"gif":"video",width:0,height:0,duration:0,thumb:"",name:file.name}];
+  state.current=0;
+  setStatus("");
+  if(state.fileIsGif && window.ImageDecoder){
+    try{
+      var buf=await file.arrayBuffer();
+      var dec=new ImageDecoder({data:buf,type:"image/gif"});
+      await dec.tracks.ready;
+      var track=dec.tracks.selectedTrack;
+      var frames=[], total=0;
+      for(var i=0;i<track.frameCount;i++){
+        var r=await dec.decode({frameIndex:i});
+        var dur=(r.image.duration||100000)/1e6;
+        frames.push({bitmap:r.image,duration:dur});
+        total+=dur;
+        if(frames.length>=600) break;
+      }
+      if(frames.length){
+        state.gifFrames={frames:frames,duration:total,
+          width:frames[0].bitmap.displayWidth||frames[0].bitmap.codedWidth,
+          height:frames[0].bitmap.displayHeight||frames[0].bitmap.codedHeight};
+        state.items[0].duration=total;
+        state.items[0].width=state.gifFrames.width;
+        state.items[0].height=state.gifFrames.height;
+      }
+    }catch(e){ state.gifFrames=null; }
+  }
+  showPanel();
+}
+
+/* ============ 预览面板 ============ */
+function showPanel(){
+  $("panel").classList.add("show");
+  $("result").classList.remove("show");
+  $("progress").classList.remove("show");
+  $("saveHint").textContent=saveHintText();
+  renderChips();
+  renderStage();
+  $("panel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderChips(){
+  var box=$("chips"); box.innerHTML="";
+  if(state.items.length<2){ box.className="chips"; return; }
+  box.className="chips show";
+  state.items.forEach(function(it,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"+(i===state.current?" on":"");
+    b.textContent=(it.type==="gif"?"动图 ":"视频 ")+(i+1);
+    b.addEventListener("click",function(){
+      state.current=i; renderChips(); renderStage();
+    });
+    box.appendChild(b);
+  });
+}
+function renderStage(){
+  var item=curItem(); if(!item) return;
+  var stage=$("stage"); stage.innerHTML="";
+  previewVideo=null; previewImg=null;
+  var meta=[];
+  if(state.kind==="x") meta.push("<b>@"+escapeHtml(state.author)+"</b> 的帖子");
+  if(state.kind==="file" && item.name) meta.push("<b>"+escapeHtml(item.name)+"</b>");
+  if(state.kind==="direct") meta.push("<b>直链文件</b>");
+  meta.push(item.type==="gif"?"动图（GIF）":"视频");
+  if(item.width) meta.push(item.width+"×"+item.height);
+  if(item.duration) meta.push("时长 "+fmtTime(item.duration));
+  if(state.items.length>1) meta.push("共 "+state.items.length+" 个媒体，点上方切换");
+  $("mediaMeta").innerHTML=meta.join(" · ");
+
+  var isGifFile = state.fileIsGif && (state.kind==="file" || state.kind==="direct");
+  if(isGifFile){
+    previewImg=document.createElement("img");
+    previewImg.src=item.url; previewImg.alt="动图预览";
+    stage.appendChild(previewImg);
+    state.duration=item.duration||0;
+    setupTrim();
+    if(!state.gifFrames && state.kind==="file"){
+      $("trimNote").textContent="这个浏览器读不了 GIF 的帧信息，裁剪不可用；「保存 GIF」会直接保存原图。换 Chrome/Edge 可裁剪。";
+    }
+    updateEst();
+    return;
+  }
+  var v=document.createElement("video");
+  v.src=item.url;
+  v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true;
+  v.setAttribute("playsinline",""); v.controls=true;
+  if(item.thumb) v.poster=item.thumb;
+  if(state.kind!=="file") v.crossOrigin="anonymous";
+  stage.appendChild(v);
+  previewVideo=v;
+  v.addEventListener("loadedmetadata",function(){
+    state.duration=v.duration||item.duration||0;
+    if(!item.width){ item.width=v.videoWidth; item.height=v.videoHeight; }
+    if(state.pendingTrimEnd!=null){
+      setupTrim(0,Math.min(state.pendingTrimEnd,state.duration));
+      state.pendingTrimEnd=null;
+    }else{
+      setupTrim();
+    }
+    updateEst();
+  });
+  v.addEventListener("timeupdate",function(){
+    if(state.duration && v.currentTime>=state.trimEnd && state.trimEnd>state.trimStart){
+      v.currentTime=state.trimStart;
+    }
+  });
+  v.play().catch(function(){});
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function setupTrim(start,end){
+  var dur=state.duration||0;
+  state.trimStart=(start!=null?start:0);
+  state.trimEnd=(end!=null?end:dur);
+  var sr=$("startRange"), er=$("endRange");
+  sr.max=dur; er.max=dur; sr.value=state.trimStart; er.value=state.trimEnd;
+  sr.disabled=er.disabled=!(dur>0);
+  $("trimBox").style.display=dur>0?"":"none";
+  updateTrimUI();
+}
+function updateTrimUI(){
+  $("startOut").textContent=fmtTime(state.trimStart);
+  $("endOut").textContent=fmtTime(state.trimEnd);
+  var len=Math.max(0,state.trimEnd-state.trimStart);
+  $("trimTimes").textContent=state.duration
+    ? fmtTime(state.trimStart)+" → "+fmtTime(state.trimEnd)+"（选段 "+fmtTime(len)+"）"
+    : "";
+  updateEst();
+}
+function gifSettings(){
+  var item=curItem();
+  var fps=parseInt($("fpsSel").value,10)||12;
+  var wSel=parseInt($("widthSel").value,10);
+  var srcW=(item&&item.width)||480, srcH=(item&&item.height)||270;
+  var w=wSel===0?Math.min(srcW,720):Math.min(wSel,srcW||wSel);
+  if(w<16) w=16;
+  var h=Math.max(2,Math.round(w*srcH/srcW/2)*2);
+  w=Math.round(w/2)*2;
+  var len=Math.max(0.1,(state.trimEnd||state.duration)-state.trimStart);
+  var frames=Math.max(1,Math.floor(len*fps));
+  return {fps:fps,width:w,height:h,frames:frames,len:len};
+}
+function updateEst(){
+  if(!state.duration){ $("estText").textContent=""; return; }
+  var s=gifSettings();
+  var warn=s.frames>400?" 帧数太多，转换会很慢甚至失败，请先裁剪选段或降低帧率。":"";
+  $("estText").textContent="预计生成 GIF："+s.width+"×"+s.height+" · "+s.fps+" fps · 约 "+s.frames+" 帧。"+warn;
+}
+function setBusyUI(){
+  ["saveGifBtn","saveMp4Btn","sampleBtn","uploadBtn"].forEach(function(id){
+    $(id).disabled=state.busy;
+  });
+  $("pasteBtn").disabled=state.busy;
+}
+function showProgress(pct,text){
+  $("progress").classList.add("show");
+  $("progressBar").style.width=clamp(pct,0,100)+"%";
+  $("progressText").textContent=text;
+}
+function hideProgress(){ $("progress").classList.remove("show"); }
+var pendingResult=null; // {blob, filename}
+function showResult(blob,filename,info,tip,previewUrl){
+  pendingResult={blob:blob,filename:filename};
+  var img=$("resultImg");
+  if(previewUrl){ img.src=previewUrl; img.hidden=false; }
+  else img.hidden=true;
+  $("resultInfo").textContent=info;
+  $("resultTip").textContent=tip||"";
+  $("resultSaveBtn").textContent=isIOS()?"保存到手机":"下载 "+filename;
+  $("result").classList.add("show");
+  $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ============ 视频抽帧转 GIF ============ */
+function openVideoForConvert(src,crossOrigin){
+  return new Promise(function(resolve,reject){
+    var v=document.createElement("video");
+    v.muted=true; v.playsInline=true; v.preload="auto";
+    v.setAttribute("playsinline","");
+    if(crossOrigin) v.crossOrigin="anonymous";
+    var timer=setTimeout(function(){ reject(new Error("视频加载超时")); },30000);
+    v.addEventListener("loadedmetadata",function(){
+      clearTimeout(timer); resolve(v);
+    },{once:true});
+    v.addEventListener("error",function(){
+      clearTimeout(timer); reject(new Error("视频加载失败"));
+    },{once:true});
+    v.src=src;
+  });
+}
+function seekTo(v,t){
+  return new Promise(function(resolve,reject){
+    var timer=setTimeout(function(){ cleanup(); resolve(); },4000);
+    function cleanup(){ clearTimeout(timer); v.removeEventListener("seeked",onSeek); }
+    function onSeek(){ cleanup(); resolve(); }
+    v.addEventListener("seeked",onSeek);
+    try{ v.currentTime=t; }catch(e){ cleanup(); reject(e); }
+  });
+}
+async function convertVideoToGif(){
+  var item=curItem();
+  var s=gifSettings();
+  if(s.frames>400) throw new Error("选段太长（约 "+s.frames+" 帧）。请先裁剪到 30 秒以内，或降低帧率再转。");
+  var src=item.convUrl||item.url;
+  var v=await openVideoForConvert(src,state.kind!=="file");
+  var canvas=document.createElement("canvas");
+  canvas.width=s.width; canvas.height=s.height;
+  var ctx=canvas.getContext("2d",{willReadFrequently:true});
+  var writer=new GifWriter(s.width,s.height);
+  for(var i=0;i<s.frames;i++){
+    var t=state.trimStart+i/s.fps;
+    await seekTo(v,t);
+    ctx.drawImage(v,0,0,s.width,s.height);
+    var data;
+    try{ data=ctx.getImageData(0,0,s.width,s.height); }
+    catch(e){ throw new Error("这个视频不允许跨域抽帧，无法在浏览器里转 GIF。可以先「保存 MP4」，再上传该文件回来转换。"); }
+    var delayCs=Math.max(2,Math.round((i+1)*100/s.fps)-Math.round(i*100/s.fps));
+    writer.addFrame(data,delayCs);
+    showProgress((i+1)/s.frames*100,"正在转 GIF… 第 "+(i+1)+" / "+s.frames+" 帧");
+    if(i%2===0) await sleep(0);
+  }
+  v.removeAttribute("src"); v.load();
+  return {blob:writer.finish(),frames:s.frames,width:s.width,height:s.height,fps:s.fps};
+}
+async function convertGifFramesToGif(){
+  // 本地 GIF 裁剪后重编码
+  var s=gifSettings();
+  var gf=state.gifFrames;
+  var canvas=document.createElement("canvas");
+  canvas.width=s.width; canvas.height=s.height;
+  var ctx=canvas.getContext("2d",{willReadFrequently:true});
+  var writer=new GifWriter(s.width,s.height);
+  var acc=0, used=0;
+  var selected=[];
+  gf.frames.forEach(function(f){
+    var start=acc; acc+=f.duration;
+    if(acc>state.trimStart && start<state.trimEnd) selected.push(f);
+  });
+  if(!selected.length) throw new Error("选段内没有帧，调整一下裁剪范围。");
+  for(var i=0;i<selected.length;i++){
+    var f=selected[i];
+    ctx.drawImage(f.bitmap,0,0,s.width,s.height);
+    var data=ctx.getImageData(0,0,s.width,s.height);
+    writer.addFrame(data,Math.max(2,Math.round(f.duration*100)));
+    used++;
+    showProgress((i+1)/selected.length*100,"正在重编码 GIF… 第 "+(i+1)+" / "+selected.length+" 帧");
+    if(i%2===0) await sleep(0);
+  }
+  return {blob:writer.finish(),frames:used,width:s.width,height:s.height,fps:s.fps};
+}
+
+async function onSaveGif(){
+  if(state.busy||!curItem()) return;
+  var item=curItem();
+  // 本地/直链 GIF 且不裁剪：直接保存原图
+  if(state.fileIsGif && !isTrimmed()){
+    state.busy=true; setBusyUI();
+    try{
+      showProgress(30,"正在准备原 GIF…");
+      var blob;
+      if(state.kind==="file") blob=state.file;
+      else{
+        var res=await fetch(item.url);
+        if(!res.ok) throw new Error("下载原图失败（"+res.status+"）");
+        blob=await res.blob();
+      }
+      hideProgress();
+      var name=baseName()+".gif";
+      showResult(blob,name,"原 GIF · "+fmtSize(blob.size),
+        blob.size>5*1048576?"文件超过 5MB，部分平台可能发不出去；裁剪选段或调低宽度重转可以减小。":"",
+        URL.createObjectURL(blob));
+    }catch(e){ hideProgress(); setStatus(e.message||"保存失败，稍后再试。",true); }
+    finally{ state.busy=false; setBusyUI(); }
+    return;
+  }
+  state.busy=true; setBusyUI(); setStatus("");
+  $("result").classList.remove("show");
+  try{
+    showProgress(2,"正在准备转换…");
+    var out=(state.fileIsGif && state.gifFrames)
+      ? await convertGifFramesToGif()
+      : await convertVideoToGif();
+    hideProgress();
+    var name=baseName()+".gif";
+    var tip=out.blob.size>5*1048576
+      ? "文件超过 5MB，部分平台可能发不出去。降到 8 fps 或 320px 宽度、或裁短选段，体积能小很多。"
+      : "已是真 GIF，发到微信/微博/论坛都会动。";
+    showResult(out.blob,name,
+      "GIF 已生成 · "+out.width+"×"+out.height+" · "+out.frames+" 帧 · "+fmtSize(out.blob.size),
+      tip,URL.createObjectURL(out.blob));
+  }catch(e){
+    hideProgress();
+    setStatus(e.message||"转换失败，换个选段或降低帧率再试。",true);
+  }finally{ state.busy=false; setBusyUI(); }
+}
+function baseName(){
+  if(state.kind==="x") return "shark-gif-"+state.tweetId;
+  if(state.file) return state.file.name.replace(/\.[^.]+$/,"")||"shark-gif";
+  return "shark-gif";
+}
+
+/* ============ MP4 保存 ============ */
+function pickRecorderMime(){
+  if(!window.MediaRecorder) return "";
+  var candidates=[
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4",
+    "video/webm;codecs=vp9","video/webm"
+  ];
+  for(var i=0;i<candidates.length;i++){
+    if(MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+  }
+  return "";
+}
+async function recordTrimmedVideo(){
+  var item=curItem();
+  var mime=pickRecorderMime();
+  if(!mime) throw new Error("这个浏览器不支持录制选段。可以保存整段 MP4 后用相册自带剪辑裁剪。");
+  var v=await openVideoForConvert(item.convUrl||item.url,state.kind!=="file");
+  var s=gifSettings();
+  var w=Math.min(item.width||s.width,1280);
+  var h=Math.max(2,Math.round(w*(item.height||s.height)/(item.width||s.width)/2)*2);
+  w=Math.round(w/2)*2;
+  var canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
+  var ctx=canvas.getContext("2d");
+  var stream=canvas.captureStream(30);
+  // 尝试带上原声
+  try{
+    if(v.captureStream){
+      var vs=v.captureStream();
+      vs.getAudioTracks().forEach(function(t){ stream.addTrack(t); });
+    }
+  }catch(e){}
+  var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+  var chunks=[];
+  rec.ondataavailable=function(e){ if(e.data.size)chunks.push(e.data); };
+  var done=new Promise(function(r){ rec.onstop=r; });
+  await seekTo(v,state.trimStart);
+  rec.start(200);
+  var len=state.trimEnd-state.trimStart;
+  var started=performance.now();
+  await v.play().catch(function(){});
+  await new Promise(function(resolve){
+    function frame(){
+      ctx.drawImage(v,0,0,w,h);
+      var elapsed=(performance.now()-started)/1000;
+      showProgress(clamp(elapsed/len*100,0,100),"正在录制选段… "+fmtTime(Math.min(elapsed,len))+" / "+fmtTime(len));
+      if(v.currentTime>=state.trimEnd || v.ended || elapsed>len+2){ resolve(); return; }
+      requestAnimationFrame(frame);
+    }
+    frame();
+  });
+  v.pause(); rec.stop(); await done;
+  v.removeAttribute("src"); v.load();
+  var isMp4=mime.indexOf("mp4")>=0;
+  return {blob:new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),
+          ext:isMp4?"mp4":"webm",isMp4:isMp4,len:len};
+}
+async function recordGifToVideo(){
+  var mime=pickRecorderMime();
+  if(!mime) throw new Error("这个浏览器不支持把 GIF 转成视频。");
+  if(!state.gifFrames) throw new Error("这个浏览器读不了 GIF 的帧，无法转 MP4。换 Chrome/Edge 试试，或直接保存 GIF。");
+  var gf=state.gifFrames;
+  var canvas=document.createElement("canvas");
+  canvas.width=gf.width; canvas.height=gf.height;
+  var ctx=canvas.getContext("2d");
+  var stream=canvas.captureStream(30);
+  var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+  var chunks=[];
+  rec.ondataavailable=function(e){ if(e.data.size)chunks.push(e.data); };
+  var done=new Promise(function(r){ rec.onstop=r; });
+  var acc=0, selected=[];
+  gf.frames.forEach(function(f){
+    var start=acc; acc+=f.duration;
+    if(acc>state.trimStart && start<state.trimEnd) selected.push(f);
+  });
+  if(!selected.length) throw new Error("选段内没有帧，调整一下裁剪范围。");
+  rec.start(200);
+  var total=selected.reduce(function(a,f){return a+f.duration;},0), played=0;
+  for(var i=0;i<selected.length;i++){
+    ctx.drawImage(selected[i].bitmap,0,0,canvas.width,canvas.height);
+    played+=selected[i].duration;
+    showProgress(played/total*100,"正在把 GIF 转成视频…");
+    await sleep(selected[i].duration*1000);
+  }
+  rec.stop(); await done;
+  var isMp4=mime.indexOf("mp4")>=0;
+  return {blob:new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),
+          ext:isMp4?"mp4":"webm",isMp4:isMp4,len:total};
+}
+async function onSaveMp4(){
+  if(state.busy||!curItem()) return;
+  var item=curItem();
+  state.busy=true; setBusyUI(); setStatus("");
+  $("result").classList.remove("show");
+  try{
+    if(state.fileIsGif){
+      showProgress(2,"正在准备转换…");
+      var gout=await recordGifToVideo();
+      hideProgress();
+      showResult(gout.blob,baseName()+"."+gout.ext,
+        (gout.isMp4?"MP4":"WebM")+" 已生成 · 选段 "+fmtTime(gout.len)+" · "+fmtSize(gout.blob.size),
+        gout.isMp4?"":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。",null);
+      return;
+    }
+    if(isTrimmed()){
+      showProgress(2,"正在准备录制选段…");
+      var out=await recordTrimmedVideo();
+      hideProgress();
+      showResult(out.blob,baseName()+"-trim."+out.ext,
+        (out.isMp4?"MP4":"WebM")+" 选段已生成 · "+fmtTime(out.len)+" · "+fmtSize(out.blob.size),
+        out.isMp4?"选段为设备上重录，画质略低于原片。":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。选段为重录，可能无声。",null);
+      return;
+    }
+    // 整段原文件
+    showProgress(5,"正在下载原视频…");
+    var blob;
+    if(state.kind==="file"){
+      blob=state.file;
+    }else{
+      var res=await fetch(item.url);
+      if(!res.ok) throw new Error("下载原视频失败（"+res.status+"）");
+      var totalLen=parseInt(res.headers.get("content-length")||"0",10);
+      if(res.body && res.body.getReader && totalLen>0){
+        var reader=res.body.getReader(), parts=[], got=0;
+        while(true){
+          var step=await reader.read();
+          if(step.done) break;
+          parts.push(step.value); got+=step.value.length;
+          showProgress(got/totalLen*100,"正在下载原视频… "+fmtSize(got)+" / "+fmtSize(totalLen));
+        }
+        blob=new Blob(parts,{type:"video/mp4"});
+      }else{
+        blob=await res.blob();
+      }
+    }
+    hideProgress();
+    var ext=(state.file && /\.(\w+)$/.exec(state.file.name)) ? RegExp.$1.toLowerCase() : "mp4";
+    if(ext==="gif") ext="mp4";
+    showResult(blob,baseName()+"."+ext,
+      "原视频 · "+fmtSize(blob.size)+(state.duration?" · 时长 "+fmtTime(state.duration):""),
+      "这是未压缩的原文件，画质最好。",null);
+  }catch(e){
+    hideProgress();
+    if(state.kind!=="file" && !isTrimmed() && !state.fileIsGif){
+      setStatus("直接下载被拦截了。已为你打开原视频，"+(isIOS()?"长按视频选「存储视频」":"右键/长按另存为")+"即可保存。",true);
+      window.open(item.url,"_blank");
+    }else{
+      setStatus(e.message||"保存失败，稍后再试。",true);
+    }
+  }finally{ state.busy=false; setBusyUI(); }
+}
+
+/* ============ 事件绑定 ============ */
+var input=$("linkInput"), pasteBtn=$("pasteBtn");
+function syncPasteBtn(){
+  pasteBtn.textContent=input.value.trim()?"解析":"粘贴";
+}
+input.addEventListener("input",function(){
+  syncPasteBtn();
+  var text=input.value.trim();
+  if(text && text!==state.lastParsed && parseXLink(text)){
+    clearTimeout(input._t);
+    input._t=setTimeout(function(){ parseLink(text); },500);
+  }
+});
+input.addEventListener("paste",function(){
+  setTimeout(function(){
+    syncPasteBtn();
+    var text=input.value.trim();
+    if(text && text!==state.lastParsed) parseLink(text);
+  },30);
+});
+input.addEventListener("keydown",function(e){
+  if(e.key==="Enter"){ e.preventDefault(); parseLink(input.value); }
+});
+pasteBtn.addEventListener("click",async function(){
+  var text=input.value.trim();
+  if(text){ parseLink(text); return; }
+  try{
+    var clip=await navigator.clipboard.readText();
+    if(clip && clip.trim()){
+      input.value=clip.trim(); syncPasteBtn(); parseLink(clip);
+      return;
+    }
+    throw new Error("empty");
+  }catch(e){
+    input.focus();
+    setStatus("读不到剪贴板（浏览器没给权限）。已经帮你聚焦输入框，长按或 Ctrl+V 手动粘贴链接即可，贴上会自动解析。",true);
+  }
+});
+$("uploadBtn").addEventListener("click",function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change",function(e){
+  var f=e.target.files && e.target.files[0];
+  if(f) loadFile(f);
+  e.target.value="";
+});
+$("sampleBtn").addEventListener("click",function(){
+  var url="https://x.com/sharkLin162567/status/2134914237374103554";
+  input.value=url; syncPasteBtn();
+  state.pendingTrimEnd=5;
+  state.lastParsed="";
+  parseLink(url);
+  setStatus("示例是一条 60 秒宣传片，已自动裁好前 5 秒，点「保存 GIF」就能试转。",false);
+});
+$("startRange").addEventListener("input",function(e){
+  var v=parseFloat(e.target.value);
+  state.trimStart=clamp(v,0,Math.max(0,state.trimEnd-0.2));
+  e.target.value=state.trimStart;
+  updateTrimUI();
+  if(previewVideo) previewVideo.currentTime=state.trimStart;
+});
+$("endRange").addEventListener("input",function(e){
+  var v=parseFloat(e.target.value);
+  state.trimEnd=clamp(v,state.trimStart+0.2,state.duration||v);
+  e.target.value=state.trimEnd;
+  updateTrimUI();
+  if(previewVideo) previewVideo.currentTime=Math.max(state.trimStart,state.trimEnd-0.3);
+});
+$("fpsSel").addEventListener("change",updateEst);
+$("widthSel").addEventListener("change",updateEst);
+$("saveGifBtn").addEventListener("click",onSaveGif);
+$("saveMp4Btn").addEventListener("click",onSaveMp4);
+$("resultSaveBtn").addEventListener("click",async function(){
+  if(!pendingResult) return;
+  var btn=$("resultSaveBtn");
+  btn.disabled=true;
+  try{
+    var how=await saveBlob(pendingResult.blob,pendingResult.filename);
+    if(how!=="cancelled"){
+      $("resultTip").textContent=isIOS()
+        ? "已调起分享面板：在里面选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。"
+        : "已开始下载，去浏览器下载目录或手机「下载」文件夹里找。";
+    }
+  }finally{ btn.disabled=false; }
+});
+// 拖拽文件进来
+["dragover","dragleave","drop"].forEach(function(ev){
+  document.addEventListener(ev,function(e){ e.preventDefault(); });
+});
+document.addEventListener("drop",function(e){
+  var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) loadFile(f);
+});
+syncPasteBtn();
+</script>
+</body>
+</html>
