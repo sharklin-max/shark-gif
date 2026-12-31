@@ -126,7 +126,7 @@
   .toast-title{margin:0;font-size:15.5px;font-weight:900;line-height:1.45;word-break:break-word}
   .toast-sub{margin:2px 0 0;font-size:12.5px;font-weight:700;color:#3d3a63;line-height:1.6;white-space:pre-line;word-break:break-all}
   .toast-sub:empty{display:none}
-  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.parse-state,.toast{transition:none}}
+  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.parse-state,.toast,.sample-preview{transition:none}}
 
   .panel{
     display:none;margin-top:22px;background:var(--card);
@@ -136,6 +136,14 @@
   .panel.show{display:block}
   .media-meta{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6;margin:0 2px 10px;word-break:break-all}
   .media-meta b{color:var(--ink)}
+  /* 示例预览：只有点「试试示例」才展示画面，普通贴链接解析不展示 */
+  .sample-preview{display:none;margin:0 0 14px;text-align:center;overflow:hidden;transition:opacity .25s ease,transform .25s ease,height .3s ease,margin-bottom .3s ease}
+  .sample-preview.show{display:block}
+  .sample-preview.leaving{opacity:0;transform:translateY(-6px);margin-bottom:0;pointer-events:none}
+  .sample-frame{position:relative;display:block;width:min(100%,300px);margin:0 auto;aspect-ratio:1/1;border:2.5px solid var(--line);border-radius:16px;overflow:hidden;background:#f3efdd;box-shadow:0 3px 0 var(--ink);line-height:0}
+  .sample-frame video{display:block;width:100%;height:100%;object-fit:contain}
+  .sample-badge{position:absolute;top:10px;left:10px;background:var(--yellow);border:2px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;line-height:1.5}
+  .sample-preview figcaption{margin-top:9px;font-size:12.5px;font-weight:700;color:var(--ink-soft);line-height:1.6}
   .chips{display:none;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .chips.show{display:flex}
   .chip{
@@ -281,6 +289,13 @@
   </div>
 
   <section id="panel" class="panel" aria-label="保存选项">
+    <figure id="samplePreview" class="sample-preview">
+      <span class="sample-frame" id="sampleFrame">
+        <video id="sampleVideo" autoplay muted loop playsinline preload="auto" referrerpolicy="no-referrer" aria-label="示例动图预览"></video>
+        <span class="sample-badge" data-i18n="sampleBadge">示例</span>
+      </span>
+      <figcaption data-i18n="samplePreview">这就是示例动图，选好格式点保存就能存下来</figcaption>
+    </figure>
     <p class="media-meta" id="mediaMeta"></p>
     <div class="chips" id="chips"></div>
     <p class="inapp-tip" id="inAppTip" hidden></p>
@@ -431,6 +446,7 @@ function setParseState(type,titleKey,sub){
 /* 保存成功后「解析成功」状态卡淡出收起，不再占地方；
    保存面板保留，可继续换格式再存。重新解析时卡片会再出现。 */
 function hideParseStateAfterSave(){
+  hideSamplePreviewAfterSave();
   if(!parseStateData) return;
   var el=$("parseState");
   if(!el.classList.contains("show") || el.classList.contains("leaving")){
@@ -451,6 +467,70 @@ function hideParseStateAfterSave(){
     parseStateData=null;
     renderParseState();
   },320);
+}
+/* 示例预览：只有点「试试示例」解析出的媒体才展示循环画面，
+   普通贴链接/上传/直链仍只显示解析状态卡、不展示画面。
+   保存成功后预览与「解析成功」卡一起淡出收起，保存面板保留；
+   再点示例会重新解析并重新展示。 */
+var samplePreviewTimer=null;
+function stopSampleVideo(){
+  var v=$("sampleVideo");
+  try{ v.pause(); }catch(e){}
+  v.removeAttribute("src");
+  v.removeAttribute("poster");
+  try{ v.load(); }catch(e){}
+}
+function hideSamplePreviewNow(){
+  clearTimeout(samplePreviewTimer); samplePreviewTimer=null;
+  var el=$("samplePreview");
+  el.className="sample-preview";
+  el.style.height="";
+  stopSampleVideo();
+}
+function renderSamplePreview(){
+  var item=curItem();
+  if(!state.isSample || state.samplePreviewOff || !item){
+    hideSamplePreviewNow();
+    return;
+  }
+  clearTimeout(samplePreviewTimer); samplePreviewTimer=null;
+  var el=$("samplePreview");
+  el.className="sample-preview show";
+  el.style.height="";
+  if(item.width && item.height)
+    $("sampleFrame").style.aspectRatio=item.width+" / "+item.height;
+  var v=$("sampleVideo");
+  v.muted=true; /* 属性之外再设一遍，自动播放才稳 */
+  if(item.thumb) v.poster=item.thumb;
+  else v.removeAttribute("poster");
+  /* 预览用转换档（低码率）加载快；直链失败再退回原地址，
+     都失败就停在封面图上，不影响下方保存 */
+  v.onerror=function(){
+    if(item.url && v.getAttribute("src")!==item.url){
+      v.src=item.url;
+      var p=v.play(); if(p && p.catch) p.catch(function(){});
+    }
+  };
+  var src=item.convUrl||item.url;
+  if(v.getAttribute("src")!==src) v.src=src;
+  var playPromise=v.play();
+  if(playPromise && playPromise.catch) playPromise.catch(function(){});
+}
+function hideSamplePreviewAfterSave(){
+  if(!state.isSample) return;
+  state.samplePreviewOff=true;
+  var el=$("samplePreview");
+  if(!el.classList.contains("show") || el.classList.contains("leaving")) return;
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    hideSamplePreviewNow();
+    return;
+  }
+  el.style.height=el.offsetHeight+"px";
+  void el.offsetHeight; /* 先定住当前高度，收起才有过渡 */
+  el.classList.add("leaving");
+  el.style.height="0px";
+  clearTimeout(samplePreviewTimer);
+  samplePreviewTimer=setTimeout(hideSamplePreviewNow,320);
 }
 var toastTimer=null;
 function showToast(type,title,sub,duration){
@@ -500,6 +580,7 @@ var state={
   file:null, objectUrl:null, fileIsGif:false, gifFrames:null, // gifFrames: {frames:[{bitmap,duration}], duration, width, height}
   duration:0,
   busy:false, parsing:false, lastParsed:"",
+  isSample:false, samplePreviewOff:false, // 示例才展示预览；保存成功后收起
   format:"gif",         // 'gif' | 'mp4'
   qualityIdx:0          // MP4 清晰度档位（0=原画质，与 X 一致）
 };
@@ -1016,9 +1097,12 @@ async function resolvePost(user,id){
     "：帖子可能已删除、设为私密或受保护，确认链接能在 X 打开后再试。");
 }
 
-async function parseLink(raw){
+async function parseLink(raw,isSample){
   var text=(raw||"").trim();
   if(!text || state.busy) return;
+  state.isSample=!!isSample;
+  state.samplePreviewOff=false;
+  hideSamplePreviewNow();
   var link=parseXLink(text);
   if(!link){
     if(/^https?:\/\/\S+\.(mp4|webm|mov|gif)(\?\S*)?$/i.test(text)){
@@ -1056,6 +1140,8 @@ async function parseLink(raw){
 }
 function loadDirect(url){
   var isGif=/\.gif($|\?)/i.test(url);
+  state.isSample=false; state.samplePreviewOff=false;
+  hideSamplePreviewNow();
   disposeItems();
   state.kind="direct"; state.author=""; state.user=""; state.tweetId=""; state.text="";
   state.file=null; state.fileIsGif=isGif; state.gifFrames=null;
@@ -1069,6 +1155,8 @@ function loadDirect(url){
 /* ============ 本地文件 ============ */
 async function loadFile(file){
   if(!file) return;
+  state.isSample=false; state.samplePreviewOff=false;
+  hideSamplePreviewNow();
   if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
   state.objectUrl=URL.createObjectURL(file);
   disposeItems();
@@ -1106,9 +1194,10 @@ async function loadFile(file){
   showPanel();
 }
 
-/* ============ 保存面板（不展示画面） ============ */
+/* ============ 保存面板（普通解析不展示画面，仅示例展示预览） ============ */
 function showPanel(){
   $("panel").classList.add("show");
+  renderSamplePreview();
   $("progress").classList.remove("show");
   renderInAppTip();
   state.qualityIdx=0; // 新媒体默认原画质（与 X 一致）
@@ -1128,7 +1217,7 @@ function renderChips(){
     b.textContent=(it.type==="gif"?"动图 ":"视频 ")+(i+1);
     b.addEventListener("click",function(){
       state.current=i; state.qualityIdx=0;
-      renderChips(); preparePanel(); syncFormatUI();
+      renderChips(); renderSamplePreview(); preparePanel(); syncFormatUI();
       schedulePreconvert(300);
     });
     box.appendChild(b);
@@ -2053,7 +2142,7 @@ $("sampleBtn").addEventListener("click",function(){
   var url="https://x.com/shinypotato____/status/2128919370856624501";
   input.value=url; syncPasteBtn();
   state.lastParsed="";
-  parseLink(url);
+  parseLink(url,true);
 });
 $("fpsSel").addEventListener("change",function(){
   updateEst(); syncSaveButtons(); schedulePreconvert(150);
@@ -2083,7 +2172,7 @@ var I18N={
 "zh-CN":{logo1:"鲨鱼",logo2:"动图工坊",title1:"保存 X 动图和视频，",title2:"轻松保存与转换。",
  sub:"粘贴 X 帖子或回复链接即可保存 GIF / MP4，也可打开本地视频 / GIF 在设备上转换。",
  bubble:"贴链接，我帮你存动图。",placeholder:"粘贴 X 帖子链接，自动解析",paste:"粘贴",parse:"解析",
- upload:"上传文件",sample:"试试示例",privacy1:"文件只在你的设备上处理。",privacy2:"X 链接通过 FxTwitter 和 X 媒体服务器加载。",
+ upload:"上传文件",sample:"试试示例",sampleBadge:"示例",samplePreview:"这就是示例动图，选好格式点保存就能存下来",privacy1:"文件只在你的设备上处理。",privacy2:"X 链接通过 FxTwitter 和 X 媒体服务器加载。",
  howto:"怎么使用鲨鱼动图工坊",fps:"GIF 帧率",width:"GIF 宽度",
  saveAlbum:"保存到相册",downloadFile:"下载文件",albumAgain:"再点一次保存到相册",albumHintGif:"点「保存到相册」后，在弹出面板里选「保存图像」，动图就进相册了。",albumHintMp4:"点「保存到相册」后，在弹出面板里选「保存视频」，视频就进相册了。",dlHintIOS:"「下载文件」会存进「文件」App。",dlHintOther:"「下载文件」会存进「下载」文件夹。",inAppTip:"在 X / 微信里打开保存可能不顺，点右上角用 Safari / 浏览器打开更稳。",shareFallback:"这个浏览器不支持直接存相册，已改为下载文件",shareReady:"已准备好，再点一次「保存到相册」",shareCancelled:"已取消保存",useHint:"发 X 选 MP4（原画质原大小）；发微信等选 GIF（自动压到 5MB 内）",qualityLabel:"清晰度",qualityOriginal:"原画质（与 X 一致）",qualityHd:"高清",qualityStd:"标准",qualitySmooth:"流畅",formatLabel:"保存格式",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
  footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
@@ -2099,7 +2188,7 @@ var I18N={
 "zh-TW":{logo1:"鯊魚",logo2:"動圖工坊",title1:"儲存 X 動圖和影片，",title2:"輕鬆儲存與轉換。",
  sub:"貼上 X 貼文或回覆連結即可儲存 GIF / MP4，也可開啟本機影片 / GIF 在裝置上轉換。",
  bubble:"貼連結，我幫你存動圖。",placeholder:"貼上 X 貼文連結，自動解析",paste:"貼上",parse:"解析",
- upload:"上傳檔案",sample:"試試範例",privacy1:"檔案只在你的裝置上處理。",privacy2:"X 連結透過 FxTwitter 和 X 媒體伺服器載入。",
+ upload:"上傳檔案",sample:"試試範例",sampleBadge:"範例",samplePreview:"這就是範例動圖，選好格式點儲存就能存下來",privacy1:"檔案只在你的裝置上處理。",privacy2:"X 連結透過 FxTwitter 和 X 媒體伺服器載入。",
  howto:"怎麼使用鯊魚動圖工坊",fps:"GIF 幀率",width:"GIF 寬度",
  saveAlbum:"儲存到相簿",downloadFile:"下載檔案",albumAgain:"再點一次儲存到相簿",albumHintGif:"點「儲存到相簿」後，在跳出面板裡選「儲存影像」，動圖就進相簿了。",albumHintMp4:"點「儲存到相簿」後，在跳出面板裡選「儲存影片」，影片就進相簿了。",dlHintIOS:"「下載檔案」會存進「檔案」App。",dlHintOther:"「下載檔案」會存進「下載」資料夾。",inAppTip:"在 X / 微信裡開啟儲存可能不順，點右上角用 Safari / 瀏覽器開啟更穩。",shareFallback:"這個瀏覽器不支援直接存相簿，已改為下載檔案",shareReady:"已準備好，再點一次「儲存到相簿」",shareCancelled:"已取消儲存",useHint:"發 X 選 MP4（原畫質原大小）；發微信等選 GIF（自動壓到 5MB 內）",qualityLabel:"清晰度",qualityOriginal:"原畫質（與 X 一致）",qualityHd:"高清",qualityStd:"標準",qualitySmooth:"流暢",formatLabel:"儲存格式",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
  footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
@@ -2115,7 +2204,7 @@ var I18N={
 "en":{logo1:"Shark ",logo2:"GIF Studio",title1:"Save GIFs and videos from X.",title2:"Convert with ease.",
  sub:"Paste an X post or reply link to save a GIF or MP4, or open a local video / GIF to convert on your device.",
  bubble:"Paste a link — I'll save the GIF for you.",placeholder:"Paste an X post link to auto-detect",paste:"Paste",parse:"Parse",
- upload:"Upload file",sample:"Try a sample",privacy1:"Your files stay on your device.",privacy2:"X links load via FxTwitter and X's media servers.",
+ upload:"Upload file",sample:"Try a sample",sampleBadge:"Sample",samplePreview:"This is the sample GIF — pick a format below and save it",privacy1:"Your files stay on your device.",privacy2:"X links load via FxTwitter and X's media servers.",
  howto:"How to use Shark GIF Studio",fps:"GIF frame rate",width:"GIF width",
  saveAlbum:"Save to Photos",downloadFile:"Download file",albumAgain:"Tap again to save to Photos",albumHintGif:"After tapping Save to Photos, choose “Save Image” in the panel that pops up.",albumHintMp4:"After tapping Save to Photos, choose “Save Video” in the panel that pops up.",dlHintIOS:"“Download file” saves into the Files app.",dlHintOther:"“Download file” saves into your Downloads folder.",inAppTip:"Saving can be flaky inside X / WeChat — open this page in Safari / your browser from the top-right menu for a smoother save.",shareFallback:"This browser can't save straight to Photos, so the file was downloaded instead",shareReady:"Ready — tap Save to Photos once more",shareCancelled:"Save cancelled",useHint:"Posting to X? Choose MP4 (original quality & size). WeChat etc.? Choose GIF (auto-compressed under 5MB).",qualityLabel:"Quality",qualityOriginal:"Original (same as X)",qualityHd:"HD",qualityStd:"Standard",qualitySmooth:"Smooth",formatLabel:"Format",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
  footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
@@ -2131,7 +2220,7 @@ var I18N={
 "ja":{logo1:"サメ",logo2:"GIF工房",title1:"XのGIFと動画を保存。",title2:"変換も簡単。",
  sub:"Xの投稿や返信のリンクを貼るとGIF / MP4を保存できます。ローカルの動画 / GIFを開いて端末上で変換もできます。",
  bubble:"リンクを貼って。GIFを保存するよ。",placeholder:"Xの投稿リンクを貼ると自動解析",paste:"貼り付け",parse:"解析",
- upload:"ファイルをアップロード",sample:"サンプルを試す",privacy1:"ファイルはあなたの端末上でのみ処理されます。",privacy2:"XのリンクはFxTwitterとXのメディアサーバーから読み込まれます。",
+ upload:"ファイルをアップロード",sample:"サンプルを試す",sampleBadge:"サンプル",samplePreview:"これがサンプルGIFです。下で形式を選んで保存できます",privacy1:"ファイルはあなたの端末上でのみ処理されます。",privacy2:"XのリンクはFxTwitterとXのメディアサーバーから読み込まれます。",
  howto:"サメGIF工房の使い方",fps:"GIFフレームレート",width:"GIFの幅",
  saveAlbum:"写真に保存",downloadFile:"ファイルをダウンロード",albumAgain:"もう一度タップして写真に保存",albumHintGif:"「写真に保存」をタップしたら、表示されるパネルで「画像を保存」を選んでください。",albumHintMp4:"「写真に保存」をタップしたら、表示されるパネルで「ビデオを保存」を選んでください。",dlHintIOS:"「ファイルをダウンロード」は「ファイル」アプリに保存されます。",dlHintOther:"「ファイルをダウンロード」は「ダウンロード」フォルダに保存されます。",inAppTip:"X / WeChat内では保存がうまくいかない場合があります。右上のメニューからSafari / ブラウザで開くと確実です。",shareFallback:"このブラウザは写真への直接保存に対応していないため、ファイルをダウンロードしました",shareReady:"準備できました。もう一度「写真に保存」をタップしてください",shareCancelled:"保存をキャンセルしました",useHint:"Xに投稿するならMP4（元の画質・サイズ）、WeChatなどならGIF（自動で5MB以内に圧縮）",qualityLabel:"画質",qualityOriginal:"オリジナル（Xと同じ）",qualityHd:"高画質",qualityStd:"標準",qualitySmooth:"軽量",formatLabel:"保存形式",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
  footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
@@ -2147,7 +2236,7 @@ var I18N={
 "ko":{logo1:"상어 ",logo2:"GIF 공방",title1:"X의 GIF와 동영상을 저장하세요.",title2:"변환도 쉽게.",
  sub:"X 게시물이나 답글 링크를 붙여넣으면 GIF / MP4로 저장할 수 있고, 로컬 동영상 / GIF를 열어 기기에서 변환할 수도 있습니다.",
  bubble:"링크를 붙여넣어 봐. GIF를 저장해 줄게.",placeholder:"X 게시물 링크를 붙여넣으면 자동 분석",paste:"붙여넣기",parse:"분석",
- upload:"파일 업로드",sample:"샘플 시도",privacy1:"파일은 사용자의 기기에서만 처리됩니다.",privacy2:"X 링크는 FxTwitter와 X 미디어 서버에서 불러옵니다.",
+ upload:"파일 업로드",sample:"샘플 시도",sampleBadge:"샘플",samplePreview:"이게 샘플 GIF예요. 아래에서 형식을 골라 저장하세요",privacy1:"파일은 사용자의 기기에서만 처리됩니다.",privacy2:"X 링크는 FxTwitter와 X 미디어 서버에서 불러옵니다.",
  howto:"상어 GIF 공방 사용법",fps:"GIF 프레임률",width:"GIF 너비",
  saveAlbum:"사진에 저장",downloadFile:"파일 다운로드",albumAgain:"사진에 저장하려면 한 번 더 누르세요",albumHintGif:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '이미지 저장'을 선택하세요.",albumHintMp4:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '비디오 저장'을 선택하세요.",dlHintIOS:"'파일 다운로드'는 파일 앱에 저장됩니다.",dlHintOther:"'파일 다운로드'는 '다운로드' 폴더에 저장됩니다.",inAppTip:"X / 위챗 안에서는 저장이 원활하지 않을 수 있습니다. 오른쪽 위 메뉴에서 Safari / 브라우저로 열면 더 안정적입니다.",shareFallback:"이 브라우저는 사진에 바로 저장할 수 없어 파일로 다운로드했습니다",shareReady:"준비됐습니다. '사진에 저장'을 한 번 더 눌러주세요",shareCancelled:"저장을 취소했습니다",useHint:"X에 올릴 땐 MP4(원본 화질·크기), 위챗 등에는 GIF(자동으로 5MB 이내로 압축)",qualityLabel:"화질",qualityOriginal:"원본 화질(X와 동일)",qualityHd:"고화질",qualityStd:"표준",qualitySmooth:"저용량",formatLabel:"저장 형식",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
  footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
