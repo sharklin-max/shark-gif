@@ -157,10 +157,14 @@
   .progress p{margin:8px 2px 0;font-size:13.5px;font-weight:800}
   .result{display:none;margin-top:16px;border:2px dashed var(--teal);border-radius:16px;padding:14px;background:#f2fbf0}
   .result.show{display:block}
-  .result img{max-width:100%;max-height:40vh;display:block;margin:0 auto;border-radius:10px;border:2px solid var(--line);background:#fff}
+  .result img,.result video{max-width:100%;max-height:52vh;display:block;margin:0 auto;border-radius:10px;border:2px solid var(--line);background:#14122e;-webkit-touch-callout:default}
+  .result .longpress{margin:14px 0 0;background:var(--yellow);border:2px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;font-size:16px;font-weight:900;line-height:1.55;text-align:center}
   .result .rinfo{margin:12px 0 0;font-size:14px;font-weight:800;line-height:1.65;text-align:center}
+  .result .rfile{margin:2px 0 0;font-size:12.5px;font-weight:700;color:var(--ink-soft);line-height:1.6;text-align:center;word-break:break-all}
   .result .rtip{margin:4px 0 0;font-size:12.5px;color:var(--ink-soft);line-height:1.65;text-align:center}
-  .result .btn{width:100%;margin-top:12px}
+  .result-actions{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .result-actions .btn{flex:1;min-width:150px;text-decoration:none}
+  .result .inapp-tip{margin:12px 0 0;font-size:12.5px;color:var(--ink-soft);line-height:1.7;text-align:center}
   .save-hint{font-size:12.5px;color:var(--ink-soft);line-height:1.7;margin:14px 2px 0}
 
   .howto{margin-top:28px;text-align:center}
@@ -323,10 +327,17 @@
     </div>
 
     <div class="result" id="result">
-      <img id="resultImg" alt="生成的动图预览" hidden />
+      <img id="resultImg" alt="生成的动图预览，长按可保存到相册" hidden />
+      <video id="resultVideo" controls playsinline loop muted preload="auto" aria-label="生成的视频预览，长按可保存" hidden></video>
+      <p class="longpress" id="resultLongPress">长按上方动图 → 保存到相册</p>
       <p class="rinfo" id="resultInfo"></p>
+      <p class="rfile" id="resultFile"></p>
       <p class="rtip" id="resultTip"></p>
-      <button id="resultSaveBtn" class="btn btn-green btn-big" type="button">保存到手机</button>
+      <div class="result-actions">
+        <a id="resultDownloadBtn" class="btn btn-green btn-big" href="#" download>下载 GIF 文件</a>
+        <button id="resultShareBtn" class="btn btn-yellow btn-big" type="button">分享保存</button>
+      </div>
+      <p class="inapp-tip" id="resultInAppTip"></p>
     </div>
 
     <p class="save-hint" id="saveHint"></p>
@@ -348,7 +359,7 @@
     </details>
     <details>
       <summary><span data-i18n="faq3q">手机上找不到下载的文件怎么办？</span></summary>
-      <p data-i18n="faq3a">iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。</p>
+      <p data-i18n="faq3a">生成完成后，在结果卡里直接长按动图/视频预览，选「保存到相册」最稳；也可以点「下载 GIF/MP4 文件」存文件（iPhone 在「文件」App，安卓在「下载」文件夹）。「分享保存」只是备选，分享面板里没有存相册选项时别用它。在 X / 微信里打开时长按同样可用，没反应就点右上角用 Safari / 浏览器打开再存。GIF 存进相册后预览可能不动，发到聊天里就会动了。</p>
     </details>
     <details>
       <summary><span data-i18n="faq4q">需要注册吗？文件会上传吗？</span></summary>
@@ -412,20 +423,18 @@ function isTrimmed(){
   return state.duration>0 && (state.trimStart>0.05 || state.trimEnd<state.duration-0.05);
 }
 
-/* ============ 保存文件（iPhone 走分享面板） ============ */
-async function saveBlob(blob, filename){
+/* ============ 保存文件 ============
+   主路径：结果卡里长按预览存相册，或点下载按钮（a 标签 download）。
+   分享面板只作备选，且只在用户主动点「分享保存」时才调 navigator.share，
+   转换完成绝不自动弹（iOS/应用内浏览器分享面板不保证有存相册入口）。 */
+async function shareBlob(blob, filename){
   var file=null;
   try{ file=new File([blob],filename,{type:blob.type||"application/octet-stream"}); }catch(e){}
-  if(file && isIOS() && navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file]}); return "shared"; }
-    catch(e){ if(e && e.name==="AbortError") return "cancelled"; }
+  if(!file || !navigator.canShare || !navigator.canShare({files:[file]})){
+    return "unsupported";
   }
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement("a");
-  a.href=url; a.download=filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
-  return "downloaded";
+  try{ await navigator.share({files:[file]}); return "shared"; }
+  catch(e){ return (e && e.name==="AbortError") ? "cancelled" : "failed"; }
 }
 function saveHintText(){
   return isIOS() ? T("hintIOS") : T("hintOther");
@@ -700,7 +709,7 @@ async function loadFile(file){
 /* ============ 预览面板 ============ */
 function showPanel(){
   $("panel").classList.add("show");
-  $("result").classList.remove("show");
+  hideResult();
   $("progress").classList.remove("show");
   $("saveHint").textContent=saveHintText();
   renderChips();
@@ -829,15 +838,44 @@ function showProgress(pct,text){
   $("progressText").textContent=text;
 }
 function hideProgress(){ $("progress").classList.remove("show"); }
-var pendingResult=null; // {blob, filename}
-function showResult(blob,filename,info,tip,previewUrl){
-  pendingResult={blob:blob,filename:filename};
-  var img=$("resultImg");
-  if(previewUrl){ img.src=previewUrl; img.hidden=false; }
-  else img.hidden=true;
+var pendingResult=null; // {blob, filename, url, isGif}
+function hideResult(){
+  var v=$("resultVideo");
+  if(v){ v.pause(); v.removeAttribute("src"); v.load(); v.hidden=true; }
+  $("resultImg").hidden=true;
+  $("result").classList.remove("show");
+}
+function refreshResultLabels(){
+  if(!pendingResult) return;
+  var ext=(/\.(\w+)$/.exec(pendingResult.filename)||[])[1]||"";
+  $("resultLongPress").textContent=pendingResult.isGif?T("longPressGif"):T("longPressVideo");
+  $("resultDownloadBtn").textContent=pendingResult.isGif?T("dlGif")
+    :(ext.toLowerCase()==="mp4"?T("dlMp4"):T("download")+" "+ext.toUpperCase());
+  $("resultShareBtn").textContent=T("shareSave");
+  var mobile=isIOS()||/Android|MicroMessenger/i.test(navigator.userAgent||"");
+  $("resultInAppTip").textContent=mobile?T("inAppTip"):"";
+  $("resultInAppTip").style.display=mobile?"":"none";
+}
+function showResult(blob,filename,info,tip){
+  if(pendingResult && pendingResult.url) URL.revokeObjectURL(pendingResult.url);
+  var url=URL.createObjectURL(blob);
+  var isGif=/\.gif$/i.test(filename)||blob.type==="image/gif";
+  pendingResult={blob:blob,filename:filename,url:url,isGif:isGif};
+  var img=$("resultImg"), vid=$("resultVideo");
+  if(isGif){
+    vid.pause(); vid.removeAttribute("src"); vid.load(); vid.hidden=true;
+    img.src=url; img.hidden=false;
+  }else{
+    img.hidden=true; img.removeAttribute("src");
+    vid.src=url; vid.hidden=false;
+    vid.play().catch(function(){});
+  }
   $("resultInfo").textContent=info;
+  $("resultFile").textContent=filename+" · "+fmtSize(blob.size);
   $("resultTip").textContent=tip||"";
-  $("resultSaveBtn").textContent=isIOS()?T("saveToPhone"):T("download")+" "+filename;
+  var dl=$("resultDownloadBtn");
+  dl.href=url; dl.setAttribute("download",filename);
+  refreshResultLabels();
   $("result").classList.add("show");
   $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -938,14 +976,13 @@ async function onSaveGif(){
       hideProgress();
       var name=baseName()+".gif";
       showResult(blob,name,"原 GIF · "+fmtSize(blob.size),
-        blob.size>5*1048576?"文件超过 5MB，部分平台可能发不出去；裁剪选段或调低宽度重转可以减小。":"",
-        URL.createObjectURL(blob));
+        blob.size>5*1048576?"文件超过 5MB，部分平台可能发不出去；裁剪选段或调低宽度重转可以减小。":"");
     }catch(e){ hideProgress(); setStatus(e.message||"保存失败，稍后再试。",true); }
     finally{ state.busy=false; setBusyUI(); }
     return;
   }
   state.busy=true; setBusyUI(); setStatus("");
-  $("result").classList.remove("show");
+  hideResult();
   try{
     showProgress(2,"正在准备转换…");
     var out=(state.fileIsGif && state.gifFrames)
@@ -958,7 +995,7 @@ async function onSaveGif(){
       : "已是真 GIF，发到微信/微博/论坛都会动。";
     showResult(out.blob,name,
       "GIF 已生成 · "+out.width+"×"+out.height+" · "+out.frames+" 帧 · "+fmtSize(out.blob.size),
-      tip,URL.createObjectURL(out.blob));
+      tip);
   }catch(e){
     hideProgress();
     setStatus(e.message||"转换失败，换个选段或降低帧率再试。",true);
@@ -1062,7 +1099,7 @@ async function onSaveMp4(){
   if(state.busy||!curItem()) return;
   var item=curItem();
   state.busy=true; setBusyUI(); setStatus("");
-  $("result").classList.remove("show");
+  hideResult();
   try{
     if(state.fileIsGif){
       showProgress(2,"正在准备转换…");
@@ -1070,7 +1107,7 @@ async function onSaveMp4(){
       hideProgress();
       showResult(gout.blob,baseName()+"."+gout.ext,
         (gout.isMp4?"MP4":"WebM")+" 已生成 · 选段 "+fmtTime(gout.len)+" · "+fmtSize(gout.blob.size),
-        gout.isMp4?"":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。",null);
+        gout.isMp4?"":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。");
       return;
     }
     if(isTrimmed()){
@@ -1079,7 +1116,7 @@ async function onSaveMp4(){
       hideProgress();
       showResult(out.blob,baseName()+"-trim."+out.ext,
         (out.isMp4?"MP4":"WebM")+" 选段已生成 · "+fmtTime(out.len)+" · "+fmtSize(out.blob.size),
-        out.isMp4?"选段为设备上重录，画质略低于原片。":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。选段为重录，可能无声。",null);
+        out.isMp4?"选段为设备上重录，画质略低于原片。":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。选段为重录，可能无声。");
       return;
     }
     // 整段原文件
@@ -1109,7 +1146,7 @@ async function onSaveMp4(){
     if(ext==="gif") ext="mp4";
     showResult(blob,baseName()+"."+ext,
       "原视频 · "+fmtSize(blob.size)+(state.duration?" · 时长 "+fmtTime(state.duration):""),
-      "这是未压缩的原文件，画质最好。",null);
+      "这是未压缩的原文件，画质最好。");
   }catch(e){
     hideProgress();
     if(state.kind!=="file" && !isTrimmed() && !state.fileIsGif){
@@ -1192,16 +1229,22 @@ $("fpsSel").addEventListener("change",updateEst);
 $("widthSel").addEventListener("change",updateEst);
 $("saveGifBtn").addEventListener("click",onSaveGif);
 $("saveMp4Btn").addEventListener("click",onSaveMp4);
-$("resultSaveBtn").addEventListener("click",async function(){
+$("resultDownloadBtn").addEventListener("click",function(){
+  // 不拦截默认下载，只补一句去哪找
+  $("resultTip").textContent=isIOS()
+    ? "已开始下载：到 Safari 地址栏旁的下载列表或「文件」App 里找；想直接进相册，长按上方预览保存。"
+    : "已开始下载，去浏览器下载目录或手机「下载」文件夹里找。";
+});
+$("resultShareBtn").addEventListener("click",async function(){
   if(!pendingResult) return;
-  var btn=$("resultSaveBtn");
+  var btn=$("resultShareBtn");
   btn.disabled=true;
   try{
-    var how=await saveBlob(pendingResult.blob,pendingResult.filename);
-    if(how!=="cancelled"){
-      $("resultTip").textContent=isIOS()
-        ? "已调起分享面板：在里面选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。"
-        : "已开始下载，去浏览器下载目录或手机「下载」文件夹里找。";
+    var how=await shareBlob(pendingResult.blob,pendingResult.filename);
+    if(how==="unsupported"||how==="failed"){
+      $("resultTip").textContent="这个浏览器调不起分享保存。请长按上方预览存到相册，或点下载按钮存文件。";
+    }else if(how==="shared"){
+      $("resultTip").textContent="已通过分享面板保存；没存上也没关系，长按上方预览或点下载按钮都能存。";
     }
   }finally{ btn.disabled=false; }
 });
@@ -1224,13 +1267,16 @@ var I18N={
  saveGif:"保存 GIF",saveMp4:"保存 MP4",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
  footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
  saveToPhone:"保存到手机",download:"下载",
- hintIOS:"iPhone 保存提示：点「保存到手机」后，在分享面板选「存储到文件」或「存储图像/视频」；GIF 在相册里预览可能不动，发到聊天里会动。",
- hintOther:"保存提示：文件会进浏览器下载目录（手机上一般在「下载」文件夹）；GIF 在相册里预览可能不动，发到聊天里会动。",
+ longPressGif:"长按上方动图 → 保存到相册",longPressVideo:"长按上方视频 → 保存到相册",
+ dlGif:"下载 GIF 文件",dlMp4:"下载 MP4 文件",shareSave:"分享保存（备选）",
+ inAppTip:"在 X / 微信里打开时，长按保存同样可用；若长按没反应，点右上角「···」用 Safari / 浏览器打开本页，再重新生成保存。",
+ hintIOS:"iPhone 保存提示：生成后长按结果预览就能存到相册，也可点下载按钮存到「文件」App；「分享保存」只是备选。GIF 在相册里预览可能不动，发到聊天里会动。",
+ hintOther:"保存提示：生成后长按结果预览可存到相册，或点下载按钮进「下载」文件夹；GIF 在相册里预览可能不动，发到聊天里会动。",
  fpsOpts:["8 fps · 文件最小","12 fps · 均衡（推荐）","15 fps · 更顺滑","20 fps · 最顺滑"],
  widthOpts:["320px · 小体积","480px · 均衡（推荐）","640px · 更清晰","原始宽度（上限 720）"],
  faq1q:"怎么保存会动的 GIF？",faq1a:"把 X 帖子链接粘贴到上面的输入框，解析出预览后点「保存 GIF」。X 上的动图其实是 MP4 视频，这里会在你的设备上逐帧转成真正的 .gif 文件，微信、微博、论坛里都能直接动。帧率和宽度可以调：文件太大就降到 8 fps 或 320px。",
  faq2q:"想保留 MP4 怎么办？",faq2a:"点「保存 MP4」即可。不裁剪时下载的是 X 上的原视频文件，画质最好；裁剪过选段时会在设备上重录选段输出（可能无声，格式以你的浏览器支持为准，Safari 多为 MP4，Chrome 多为 WebM）。",
- faq3q:"手机上找不到下载的文件怎么办？",faq3a:"iPhone 点「保存到手机」后，在分享面板里选「存储到文件」或「存储图像/视频」，然后到「文件」App 或相册里找。安卓一般直接进「下载」文件夹，相册里也能看到。GIF 存进相册后预览可能不动，发到聊天里就会动了。",
+ faq3q:"手机上找不到下载的文件怎么办？",faq3a:"生成完成后，在结果卡里直接长按动图/视频预览，选「保存到相册」最稳；也可以点「下载 GIF/MP4 文件」存文件（iPhone 在「文件」App，安卓在「下载」文件夹）。「分享保存」只是备选，分享面板里没有存相册选项时别用它。在 X / 微信里打开时长按同样可用，没反应就点右上角用 Safari / 浏览器打开再存。GIF 存进相册后预览可能不动，发到聊天里就会动了。",
  faq4q:"需要注册吗？文件会上传吗？",faq4a:"不需要注册，也没有账号。转换和裁剪全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身，仅此而已。",
  privacyBody:"无需注册，没有账号，不收集 cookies，不做统计追踪。\n转换与裁剪全在你的浏览器里完成，文件不上传、不留存。\n解析 X 链接时仅请求 FxTwitter 公开接口，并从 X 媒体服务器加载视频本身。",
  termsBody:"请只下载你有权保存的内容，并尊重原作者的权利。\n受保护、私密或已删除的帖子无法解析。\n本工具按现状提供，转换结果与可用性不作保证。"},
@@ -1242,13 +1288,16 @@ var I18N={
  saveGif:"儲存 GIF",saveMp4:"儲存 MP4",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
  footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
  saveToPhone:"儲存到手機",download:"下載",
- hintIOS:"iPhone 儲存提示：點「儲存到手機」後，在分享面板選「儲存到檔案」或「儲存影像/影片」；GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
- hintOther:"儲存提示：檔案會進瀏覽器下載目錄（手機上一般在「下載」資料夾）；GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
+ longPressGif:"長按上方動圖 → 儲存到相簿",longPressVideo:"長按上方影片 → 儲存到相簿",
+ dlGif:"下載 GIF 檔案",dlMp4:"下載 MP4 檔案",shareSave:"分享儲存（備選）",
+ inAppTip:"在 X / 微信裡開啟時，長按儲存同樣可用；若長按沒反應，點右上角「···」用 Safari / 瀏覽器開啟本頁，再重新產生儲存。",
+ hintIOS:"iPhone 儲存提示：產生後長按結果預覽就能存到相簿，也可點下載按鈕存到「檔案」App；「分享儲存」只是備選。GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
+ hintOther:"儲存提示：產生後長按結果預覽可存到相簿，或點下載按鈕進「下載」資料夾；GIF 在相簿裡預覽可能不動，傳到聊天裡會動。",
  fpsOpts:["8 fps · 檔案最小","12 fps · 均衡（推薦）","15 fps · 更順暢","20 fps · 最順暢"],
  widthOpts:["320px · 小體積","480px · 均衡（推薦）","640px · 更清晰","原始寬度（上限 720）"],
  faq1q:"怎麼儲存會動的 GIF？",faq1a:"把 X 貼文連結貼到上方輸入框，解析出預覽後點「儲存 GIF」。X 上的動圖其實是 MP4 影片，這裡會在你的裝置上逐幀轉成真正的 .gif 檔案。幀率和寬度可以調：檔案太大就降到 8 fps 或 320px。",
  faq2q:"想保留 MP4 怎麼辦？",faq2a:"點「儲存 MP4」即可。不裁剪時下載的是 X 上的原影片檔案，畫質最好；裁剪過選段時會在裝置上重錄選段輸出（可能無聲，格式以你的瀏覽器支援為準）。",
- faq3q:"手機上找不到下載的檔案怎麼辦？",faq3a:"iPhone 點「儲存到手機」後，在分享面板選「儲存到檔案」或「儲存影像/影片」，再到「檔案」App 或相簿裡找。Android 一般直接進「下載」資料夾。GIF 存進相簿後預覽可能不動，傳到聊天裡就會動。",
+ faq3q:"手機上找不到下載的檔案怎麼辦？",faq3a:"產生完成後，在結果卡裡直接長按動圖/影片預覽，選「儲存到相簿」最穩；也可以點「下載 GIF/MP4 檔案」存檔案（iPhone 在「檔案」App，Android 在「下載」資料夾）。「分享儲存」只是備選，分享面板裡沒有存相簿選項時別用它。在 X / 微信裡開啟時長按同樣可用，沒反應就點右上角用 Safari / 瀏覽器開啟再存。GIF 存進相簿後預覽可能不動，傳到聊天裡就會動。",
  faq4q:"需要註冊嗎？檔案會上傳嗎？",faq4a:"不需要註冊，也沒有帳號。轉換和裁剪全在你的瀏覽器裡完成，檔案不經過任何伺服器、不留存。解析 X 連結時會請求 FxTwitter 公開介面，並從 X 媒體伺服器載入影片本身，僅此而已。",
  privacyBody:"無需註冊，沒有帳號，不收集 cookies，不做統計追蹤。\n轉換與裁剪全在你的瀏覽器裡完成，檔案不上傳、不留存。\n解析 X 連結時僅請求 FxTwitter 公開介面，並從 X 媒體伺服器載入影片本身。",
  termsBody:"請只下載你有權儲存的內容，並尊重原作者的權利。\n受保護、私密或已刪除的貼文無法解析。\n本工具按現狀提供，轉換結果與可用性不作保證。"},
@@ -1260,13 +1309,16 @@ var I18N={
  saveGif:"Save GIF",saveMp4:"Save MP4",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
  footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
  saveToPhone:"Save to phone",download:"Download",
- hintIOS:"iPhone tip: after tapping Save, choose Save to Files or Save Image/Video in the share sheet. A GIF may look still in Photos but will animate in chats.",
- hintOther:"Tip: files go to your browser downloads (usually the Downloads folder on phones). A GIF may look still in the gallery but will animate in chats.",
+ longPressGif:"Long-press the GIF above → Save to Photos",longPressVideo:"Long-press the video above → Save to Photos",
+ dlGif:"Download GIF file",dlMp4:"Download MP4 file",shareSave:"Share to save (backup)",
+ inAppTip:"Opened inside X / WeChat? Long-press saving still works. If nothing happens, tap the ··· at the top right, open this page in Safari / your browser, then generate it again to save.",
+ hintIOS:"iPhone tip: once generated, long-press the result preview to save it to Photos, or tap the download button to save it to Files. Share-to-save is only a backup. A GIF may look still in Photos but will animate in chats.",
+ hintOther:"Tip: once generated, long-press the result preview to save it to your gallery, or tap the download button for the Downloads folder. A GIF may look still in the gallery but will animate in chats.",
  fpsOpts:["8 fps · smallest file","12 fps · balanced (recommended)","15 fps · smoother","20 fps · smoothest"],
  widthOpts:["320px · small","480px · balanced (recommended)","640px · sharper","Original width (max 720)"],
  faq1q:"How do I save an animated GIF?",faq1a:"Paste the X post link into the box above, wait for the preview, then tap Save GIF. GIFs on X are really MP4 videos; this converts them frame by frame into a true .gif file on your device. Adjust frame rate and width if the file is too big — try 8 fps or 320px.",
  faq2q:"What if I want the MP4?",faq2a:"Tap Save MP4. Without trimming you get the original video file from X at full quality. A trimmed clip is re-recorded on your device (possibly without sound; Safari usually gives MP4, Chrome WebM).",
- faq3q:"I can't find the downloaded file on my phone",faq3a:"On iPhone, tap Save to phone and pick Save to Files or Save Image/Video in the share sheet, then look in the Files app or Photos. On Android it usually lands in Downloads. A GIF may look still in the gallery but animates once sent in a chat.",
+ faq3q:"I can't find the downloaded file on my phone",faq3a:"Once generated, long-press the GIF/video preview in the result card and choose Save to Photos — that is the most reliable way. Or tap Download GIF/MP4 file (Files app on iPhone, Downloads folder on Android). Share-to-save is only a backup; skip it if the share sheet has no save-to-Photos option. Long-press also works inside X / WeChat; if it does nothing, open the page in Safari / your browser from the top-right menu and save there. A GIF may look still in the gallery but animates once sent in a chat.",
  faq4q:"Do I need an account? Are files uploaded?",faq4a:"No account, no sign-up. Converting and trimming happen entirely in your browser; files never pass through a server and nothing is stored. Parsing an X link only queries the public FxTwitter API and loads the video from X's media servers.",
  privacyBody:"No sign-up, no account, no cookies, no analytics.\nConverting and trimming happen entirely in your browser; files are never uploaded or stored.\nParsing an X link only queries the public FxTwitter API and loads the video from X's media servers.",
  termsBody:"Only download content you have the right to save, and respect the original creators' rights.\nProtected, private, or deleted posts can't be parsed.\nThis tool is provided as-is, with no guarantee of results or availability."},
@@ -1278,13 +1330,16 @@ var I18N={
  saveGif:"GIFを保存",saveMp4:"MP4を保存",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
  footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
  saveToPhone:"スマホに保存",download:"ダウンロード",
- hintIOS:"iPhoneのヒント：保存をタップしたら共有シートで「ファイルに保存」または「画像/ビデオを保存」を選んでください。GIFは写真アプリでは止まって見えても、チャットでは動きます。",
- hintOther:"ヒント：ファイルはブラウザのダウンロード先（スマホでは通常「ダウンロード」フォルダ）に入ります。GIFはギャラリーでは止まって見えても、チャットでは動きます。",
+ longPressGif:"上のGIFを長押し → 写真に保存",longPressVideo:"上の動画を長押し → 写真に保存",
+ dlGif:"GIFファイルをダウンロード",dlMp4:"MP4ファイルをダウンロード",shareSave:"共有して保存（予備）",
+ inAppTip:"X / WeChat内で開いている場合も長押しで保存できます。反応しない場合は右上の「···」からSafari / ブラウザで開き直して、もう一度生成して保存してください。",
+ hintIOS:"iPhoneのヒント：生成後、結果プレビューを長押しすると写真に保存できます。ダウンロードボタンで「ファイル」アプリへの保存もできます。「共有して保存」は予備です。GIFは写真アプリでは止まって見えても、チャットでは動きます。",
+ hintOther:"ヒント：生成後、結果プレビューを長押しするとギャラリーに保存できます。ダウンロードボタンでは「ダウンロード」フォルダに入ります。GIFはギャラリーでは止まって見えても、チャットでは動きます。",
  fpsOpts:["8 fps · 最小サイズ","12 fps · バランス（おすすめ）","15 fps · なめらか","20 fps · 最もなめらか"],
  widthOpts:["320px · 小さい","480px · バランス（おすすめ）","640px · 高画質","元の幅（最大720）"],
  faq1q:"動くGIFを保存するには？",faq1a:"Xの投稿リンクを上の入力欄に貼り、プレビューが出たら「GIFを保存」をタップしてください。XのGIFは実際はMP4動画で、ここでは端末上で1フレームずつ本物の.gifに変換します。ファイルが大きい場合は8 fpsや320pxに下げてください。",
  faq2q:"MP4のまま保存したい場合は？",faq2a:"「MP4を保存」をタップしてください。切り取らなければX上の元の動画ファイルが最高画質で保存されます。切り取った部分は端末上で再録画されます（無音の場合あり。Safariは主にMP4、ChromeはWebM）。",
- faq3q:"スマホでダウンロードしたファイルが見つからない",faq3a:"iPhoneでは「スマホに保存」の後、共有シートで「ファイルに保存」または「画像/ビデオを保存」を選び、「ファイル」アプリや写真で探してください。Androidでは通常「ダウンロード」フォルダに入ります。",
+ faq3q:"スマホでダウンロードしたファイルが見つからない",faq3a:"生成が終わったら、結果カードのGIF/動画プレビューを長押しして「写真に保存」を選ぶのが一番確実です。「GIF/MP4ファイルをダウンロード」でファイルとして保存もできます（iPhoneは「ファイル」アプリ、Androidは「ダウンロード」フォルダ）。「共有して保存」は予備で、共有シートに写真への保存がない場合は使わないでください。X / WeChat内でも長押しは使えます。反応しない場合は右上のメニューからSafari / ブラウザで開いて保存してください。",
  faq4q:"登録は必要？ファイルはアップロードされる？",faq4a:"登録もアカウントも不要です。変換と切り取りはすべてブラウザ内で行われ、ファイルがサーバーを通ることはなく、保存もされません。Xリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
  privacyBody:"登録不要、アカウントなし、cookie収集なし、アクセス解析なし。\n変換と切り取りはすべてブラウザ内で行われ、ファイルはアップロードも保存もされません。\nXリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
  termsBody:"保存する権利のあるコンテンツのみダウンロードし、原作者の権利を尊重してください。\n非公開・削除済みの投稿は解析できません。\n本ツールは現状のまま提供され、結果や可用性は保証されません。"},
@@ -1296,13 +1351,16 @@ var I18N={
  saveGif:"GIF 저장",saveMp4:"MP4 저장",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
  footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
  saveToPhone:"휴대폰에 저장",download:"다운로드",
- hintIOS:"iPhone 팁: 저장을 누른 뒤 공유 시트에서 '파일에 저장' 또는 '이미지/동영상 저장'을 선택하세요. GIF는 사진 앱에서 멈춰 보여도 채팅에서는 움직입니다.",
- hintOther:"팁: 파일은 브라우저 다운로드 폴더(휴대폰에서는 보통 '다운로드' 폴더)에 저장됩니다. GIF는 갤러리에서 멈춰 보여도 채팅에서는 움직입니다.",
+ longPressGif:"위 GIF를 길게 눌러 → 사진에 저장",longPressVideo:"위 동영상을 길게 눌러 → 사진에 저장",
+ dlGif:"GIF 파일 다운로드",dlMp4:"MP4 파일 다운로드",shareSave:"공유로 저장(예비)",
+ inAppTip:"X / 위챗 안에서 열었을 때도 길게 눌러 저장할 수 있습니다. 반응이 없으면 오른쪽 위 '···'를 눌러 Safari / 브라우저로 이 페이지를 열고 다시 생성해 저장하세요.",
+ hintIOS:"iPhone 팁: 생성 후 결과 미리보기를 길게 누르면 사진에 저장됩니다. 다운로드 버튼으로 파일 앱에 저장할 수도 있습니다. '공유로 저장'은 예비 수단입니다. GIF는 사진 앱에서 멈춰 보여도 채팅에서는 움직입니다.",
+ hintOther:"팁: 생성 후 결과 미리보기를 길게 누르면 갤러리에 저장됩니다. 다운로드 버튼을 누르면 '다운로드' 폴더에 들어갑니다. GIF는 갤러리에서 멈춰 보여도 채팅에서는 움직입니다.",
  fpsOpts:["8 fps · 가장 작은 파일","12 fps · 균형(추천)","15 fps · 더 부드럽게","20 fps · 가장 부드럽게"],
  widthOpts:["320px · 작은 용량","480px · 균형(추천)","640px · 더 선명하게","원본 너비(최대 720)"],
  faq1q:"움직이는 GIF를 어떻게 저장하나요?",faq1a:"X 게시물 링크를 위 입력란에 붙여넣고 미리보기가 나오면 'GIF 저장'을 누르세요. X의 GIF는 실제로 MP4 동영상이며, 여기서 기기에서 프레임 단위로 진짜 .gif 파일로 변환합니다. 파일이 크면 8 fps나 320px로 낮추세요.",
  faq2q:"MP4로 보관하고 싶다면?",faq2a:"'MP4 저장'을 누르세요. 자르지 않으면 X의 원본 동영상 파일을 최고 화질로 받습니다. 자른 구간은 기기에서 다시 녹화됩니다(무음일 수 있으며 Safari는 주로 MP4, Chrome은 WebM).",
- faq3q:"휴대폰에서 다운로드한 파일을 찾을 수 없어요",faq3a:"iPhone에서는 '휴대폰에 저장'을 누른 뒤 공유 시트에서 '파일에 저장' 또는 '이미지/동영상 저장'을 선택하고 파일 앱이나 사진에서 찾으세요. Android에서는 보통 '다운로드' 폴더에 들어갑니다.",
+ faq3q:"휴대폰에서 다운로드한 파일을 찾을 수 없어요",faq3a:"생성이 끝나면 결과 카드의 GIF/동영상 미리보기를 길게 눌러 '사진에 저장'을 선택하는 것이 가장 확실합니다. 'GIF/MP4 파일 다운로드'로 파일로 저장할 수도 있습니다(iPhone은 파일 앱, Android는 '다운로드' 폴더). '공유로 저장'은 예비 수단이며 공유 시트에 사진 저장 옵션이 없으면 쓰지 마세요. X / 위챗 안에서도 길게 누르기가 됩니다. 반응이 없으면 오른쪽 위 메뉴에서 Safari / 브라우저로 열어 저장하세요.",
  faq4q:"가입이 필요한가요? 파일이 업로드되나요?",faq4a:"가입도 계정도 필요 없습니다. 변환과 자르기는 모두 브라우저 안에서 이뤄지며 파일이 서버를 거치지 않고 저장되지도 않습니다. X 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
  privacyBody:"가입 없음, 계정 없음, 쿠키 수집 없음, 통계 추적 없음.\n변환과 자르기는 모두 브라우저 안에서 이뤄지며 파일은 업로드되거나 저장되지 않습니다.\nX 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
  termsBody:"저장할 권리가 있는 콘텐츠만 다운로드하고 원작자의 권리를 존중하세요.\n비공개이거나 삭제된 게시물은 분석할 수 없습니다.\n이 도구는 있는 그대로 제공되며 결과나 가용성을 보장하지 않습니다."}
@@ -1327,6 +1385,7 @@ function applyLang(lang){
   });
   $("autoState").textContent=autoDetect?T("on"):T("off");
   $("saveHint").textContent=saveHintText();
+  refreshResultLabels();
   syncPasteBtn();
 }
 /* 顶部语言菜单 */
