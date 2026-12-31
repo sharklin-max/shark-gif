@@ -105,8 +105,9 @@
   .privacy{margin:18px auto 0;text-align:center;font-size:13px;line-height:1.7;color:var(--ink-soft);max-width:430px}
   .privacy b{color:var(--ink)}
 
-  .parse-state{margin-top:18px;display:none;align-items:center;gap:14px;border:2.5px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:16px 18px;text-align:left}
+  .parse-state{margin-top:18px;display:none;align-items:center;gap:14px;border:2.5px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:16px 18px;text-align:left;overflow:hidden;transition:opacity .25s ease,transform .25s ease,height .3s ease,margin-top .3s ease,padding-top .3s ease,padding-bottom .3s ease}
   .parse-state.show{display:flex}
+  .parse-state.leaving{opacity:0;transform:translateY(-6px);margin-top:0;padding-top:0;padding-bottom:0;box-shadow:none;pointer-events:none}
   .parse-icon{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:900;line-height:1;color:#fff;background:#c9c4e4}
   .parse-state.success .parse-icon{background:var(--green-deep)}
   .parse-state.error .parse-icon{background:var(--danger)}
@@ -125,7 +126,7 @@
   .toast-title{margin:0;font-size:15.5px;font-weight:900;line-height:1.45;word-break:break-word}
   .toast-sub{margin:2px 0 0;font-size:12.5px;font-weight:700;color:#3d3a63;line-height:1.6;white-space:pre-line;word-break:break-all}
   .toast-sub:empty{display:none}
-  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.toast{transition:none}}
+  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.parse-state,.toast{transition:none}}
 
   .panel{
     display:none;margin-top:22px;background:var(--card);
@@ -436,25 +437,47 @@ function stageError(stage,message){
   var e=new Error(message); e.stage=stage; return e;
 }
 var parseStateData=null;
-var lastParseSuccess=null;
+var parseHideTimer=null;
 function renderParseState(){
   var el=$("parseState");
-  if(!parseStateData){ el.className="parse-state"; return; }
-  el.className="parse-state show "+parseStateData.type;
+  if(!parseStateData){ el.className="parse-state"; el.style.height=""; return; }
+  var leaving=el.classList.contains("leaving");
+  el.className="parse-state show "+parseStateData.type+(leaving?" leaving":"");
+  if(!leaving) el.style.height="";
   $("parseIcon").textContent=parseStateData.type==="success"?"\u2713":(parseStateData.type==="error"?"\u2715":"");
   $("parseTitle").textContent=T(parseStateData.titleKey);
   $("parseSub").textContent=parseStateData.sub||"";
 }
 function setParseState(type,titleKey,sub){
+  /* 新状态（重新解析/报错等）打断保存成功后的淡出，卡片照常显示 */
+  clearTimeout(parseHideTimer); parseHideTimer=null;
+  $("parseState").classList.remove("leaving");
   parseStateData=type?{type:type,titleKey:titleKey,sub:sub||""}:null;
-  if(type==="success") lastParseSuccess=parseStateData;
   renderParseState();
 }
-function restoreParseSuccess(){
-  if(lastParseSuccess && parseStateData && parseStateData.type==="error"){
-    parseStateData=lastParseSuccess;
-    renderParseState();
+/* 保存成功后「解析成功」状态卡淡出收起，不再占地方；
+   保存面板保留，可继续换格式再存。重新解析时卡片会再出现。 */
+function hideParseStateAfterSave(){
+  if(!parseStateData) return;
+  var el=$("parseState");
+  if(!el.classList.contains("show") || el.classList.contains("leaving")){
+    if(!el.classList.contains("show")) setParseState(null);
+    return;
   }
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    setParseState(null);
+    return;
+  }
+  el.style.height=el.offsetHeight+"px";
+  void el.offsetHeight; /* 先定住当前高度，收起才有过渡 */
+  el.classList.add("leaving");
+  el.style.height="0px";
+  clearTimeout(parseHideTimer);
+  parseHideTimer=setTimeout(function(){
+    parseHideTimer=null;
+    parseStateData=null;
+    renderParseState();
+  },320);
 }
 var toastTimer=null;
 function showToast(type,title,sub,duration){
@@ -487,7 +510,7 @@ function downloadBlob(blob,filename){
 function finishSave(blob,filename,info,tip,titleOverride){
   try{ downloadBlob(blob,filename); }
   catch(e){ saveFailToast(e); return; }
-  restoreParseSuccess();
+  hideParseStateAfterSave();
   var lines=[];
   if(info) lines.push(info);
   if(tip) lines.push(tip);
@@ -726,7 +749,7 @@ function deliverShare(prepared){
   catch(e){ handleShareError(e,prepared); return; }
   result.then(function(){
     sharePendingSig=null; shareReadyToastSig=null;
-    syncSaveButtons(); restoreParseSuccess();
+    syncSaveButtons(); hideParseStateAfterSave();
     var lines=[];
     if(prepared.info) lines.push(prepared.info);
     if(prepared.tip) lines.push(prepared.tip);
