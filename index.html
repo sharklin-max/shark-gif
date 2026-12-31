@@ -1167,12 +1167,12 @@ $("fileInput").addEventListener("change",function(e){
   e.target.value="";
 });
 $("sampleBtn").addEventListener("click",function(){
-  var url="https://x.com/sharkLin162567/status/2134914237374103554";
+  var url="https://x.com/shinypotato____/status/2128919370856624501";
   input.value=url; syncPasteBtn();
-  state.pendingTrimEnd=5;
+  state.pendingTrimEnd=null;
   state.lastParsed="";
   parseLink(url);
-  setStatus("示例是一条 60 秒宣传片，已自动裁好前 5 秒，点「保存 GIF」就能试转。",false);
+  setStatus("示例是一条约 3 秒的天妇罗猫动图，解析出来后点「保存 GIF」就能试转。",false);
 });
 $("startRange").addEventListener("input",function(e){
   var v=parseFloat(e.target.value);
