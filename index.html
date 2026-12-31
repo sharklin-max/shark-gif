@@ -579,7 +579,11 @@ function cachePrepared(prepared){
 function ensurePrepared(silent){
   var cached=cachedPrepared(saveSig());
   if(cached) return Promise.resolve(cached);
-  if(convertPromise) return convertPromise;
+  if(convertPromise){
+    /* 用户点保存加入后台预转换时，把进度条亮出来，别让它看起来卡死 */
+    if(!silent) silentProgress=false;
+    return convertPromise;
+  }
   var sigAtStart=saveSig();
   var gen=convertGen;
   silentProgress=!!silent;
@@ -745,6 +749,11 @@ async function onSave(mode){
   try{
     silentProgress=false;
     showProgress(2,"正在准备转换…");
+    /* 点保存后自动滚到进度条，转换/等待进度一眼可见（含加入预转换时） */
+    requestAnimationFrame(function(){
+      try{ $("progress").scrollIntoView({behavior:"smooth",block:"center"}); }
+      catch(e){}
+    });
     var prepared=null;
     for(var attempt=0;attempt<3;attempt++){
       prepared=await ensurePrepared(false);
@@ -1260,6 +1269,25 @@ function gifLadder(){
   });
   return {manualHigh:false,steps:uniq};
 }
+/* 按预计大小直接选定档位，只转一遍：从阶梯里挑第一个预计 ≤5MB 的档
+   （约 0.3 字节/像素/帧，10 秒 360×640 实测 320px/8fps/80 帧约 4.2MB，
+   估算 4.36MB 对得上）。不再先按 12fps/480 高档转满再降档重跑——
+   iOS 上一遍都可能卡，绝不能白转。后续更低档只作实际超限时的安全兜底。 */
+function gifEstBytes(step){
+  var s=gifSettings(step);
+  return s.frames*s.width*s.height*0.3;
+}
+function planGifLadder(){
+  var ladder=gifLadder();
+  if(ladder.manualHigh)
+    return {manualHigh:true,steps:ladder.steps,startIdx:0};
+  var startIdx=ladder.steps.length-1;
+  for(var i=0;i<ladder.steps.length;i++){
+    if(gifEstBytes(ladder.steps[i])<=GIF_MAX_BYTES){ startIdx=i; break; }
+  }
+  return {manualHigh:false,steps:ladder.steps.slice(startIdx),
+    startIdx:startIdx};
+}
 function updateEst(){
   var item=curItem();
   if(!item){ $("estText").textContent=""; return; }
@@ -1289,15 +1317,19 @@ function updateEst(){
     return;
   }
   if(!state.duration){ $("estText").textContent=""; return; }
-  var s=gifSettings();
+  /* 显示实际要转的那一档（已按预计大小选定 ≤5MB 的档位），
+     预转换完成后会换成实际大小 */
+  var plan=planGifLadder();
+  var s=gifSettings(plan.steps[0]);
   var warn=s.frames>400?" 帧数太多，转换会很慢甚至失败，请先裁剪选段或降低帧率。":"";
-  /* 粗估体积（约 0.3 字节/像素/帧），预转换完成后会换成实际大小 */
   var estBytes=s.frames*s.width*s.height*0.3;
   var sizeNote="预计约 "+fmtSize(estBytes);
-  if(estBytes>GIF_MAX_BYTES)
-    sizeNote+=gifLadder().manualHigh
-      ? "，超过 5MB 可能发不出去"
-      : "，会自动降档压到 5MB 内";
+  if(plan.manualHigh && estBytes>GIF_MAX_BYTES)
+    sizeNote+="，超过 5MB 可能发不出去";
+  else if(plan.startIdx>0 && estBytes<=GIF_MAX_BYTES)
+    sizeNote+="，已按预计大小自动降档压到 5MB 内";
+  else if(estBytes>GIF_MAX_BYTES)
+    sizeNote+="，已降到最低档仍可能超过 5MB，裁剪选段更稳";
   $("estText").textContent="预计生成 GIF："+s.width+"×"+s.height+" · "+
     s.fps+" fps · 约 "+s.frames+" 帧 · "+sizeNote+"。"+warn;
 }
@@ -1615,23 +1647,31 @@ function waitPresentedFrame(v){
     }
   });
 }
+/* seek 逐帧定位：iOS Safari 上暂停的视频 seek 后常不呈现新画面、
+   seeked 也可能迟迟不来。每帧只等 800ms，超时就报 timedOut 继续走，
+   绝不在某一帧上挂死（旧版等 4 秒×黑帧重试 6 次，看起来就是卡在第 1 帧）。 */
 function seekTo(v,t,waitPresent){
-  return new Promise(function(resolve,reject){
-    var timer=setTimeout(function(){ cleanup(); resolve(); },4000);
+  return new Promise(function(resolve){
+    var done=false;
+    var timer=setTimeout(function(){ finish(false); },800);
     function cleanup(){ clearTimeout(timer); v.removeEventListener("seeked",onSeek); }
-    function presented(){
-      if(waitPresent===false) resolve();
-      else waitPresentedFrame(v).then(resolve);
+    function finish(seeked){
+      if(done) return; done=true; cleanup();
+      if(seeked && waitPresent!==false)
+        waitPresentedFrame(v).then(function(){ resolve({seeked:true}); });
+      else resolve({seeked:seeked});
     }
-    function onSeek(){ cleanup(); presented(); }
+    function onSeek(){ finish(true); }
     if(v.readyState>=2 && Math.abs(v.currentTime-t)<0.001){
-      clearTimeout(timer);
-      presented();
+      finish(true);
       return;
     }
     v.addEventListener("seeked",onSeek);
-    try{ v.currentTime=t; }catch(e){ cleanup(); reject(e); }
+    try{ v.currentTime=t; }catch(e){ finish(false); }
   });
+}
+function modeFailError(msg){
+  var e=new Error(msg||"抽帧方式无响应"); e.modeFail=true; return e;
 }
 /* 纯黑帧检测：采样像素平均亮度接近 0 才算黑，
    正常暗场景（平均亮度几十）不会误判。 */
@@ -1646,14 +1686,15 @@ function isBlackFrame(imageData){
   }
   return n>0 && (sum/n)<2;
 }
-/* 截一帧：截到纯黑帧就向后挪 0.1 秒重试，最多 5 次；
-   原视频本身是黑场时重试耗尽就保留黑帧，不无限等。
-   等画面呈现只对第一帧和黑帧重试做（封面黑就出在第一帧），
-   中间帧 seeked 后直接截、靠黑帧检测兜底，避免拖慢整段转换。 */
+/* 截一帧（seek 模式）：截到纯黑帧就向后挪 0.1 秒重试，最多 2 次；
+   每次 seek 最多等 800ms。返回黑帧/超时标记，交给上层决定
+   是复用上一帧还是切换抽帧方式，不在这里无限重试。 */
 async function captureFrame(v,ctx,width,height,t,maxT,isFirst){
-  var data=null;
-  for(var attempt=0;attempt<=5;attempt++){
-    await seekTo(v,Math.min(t+attempt*0.1,maxT),isFirst||attempt>0);
+  var data=null, timedOut=false;
+  for(var attempt=0;attempt<=2;attempt++){
+    var res=await seekTo(v,Math.min(t+attempt*0.1,maxT),
+      isFirst&&attempt===0);
+    if(!res.seeked) timedOut=true;
     ctx.drawImage(v,0,0,width,height);
     try{ data=ctx.getImageData(0,0,width,height); }
     catch(e){
@@ -1662,13 +1703,171 @@ async function captureFrame(v,ctx,width,height,t,maxT,isFirst){
     }
     if(!isBlackFrame(data)) break;
   }
-  return data;
+  return {data:data,timedOut:timedOut,black:isBlackFrame(data)};
 }
 function tooBigError(){
   var e=new Error("gif-too-big"); e.tooBig=true; return e;
 }
 /* opts: {fps,width,colors,maxBytes}，maxBytes>0 时成品注定超限就提前
-   中止抛 tooBig，交给 produceGif 降一档重转，不白转完整段。 */
+   中止抛 tooBig，交给 produceGif 降一档重转，不白转完整段。
+   抽帧两种方式：播放捕获（muted+playsInline 播放，按 mediaTime 采样，
+   iOS Safari 上最可靠）与 seek 逐帧定位（桌面快，作兜底）。
+   手机优先播放捕获、桌面优先 seek；一种方式卡住（3 秒无新画面 /
+   seek 连续超时 / 第一帧纯黑）就自动换另一种重试一次，
+   两种都失败才报阶段错误，进度条随实际截帧推进、不会停在第 1 帧。 */
+function checkGifTooBig(writer,encoded,expectedFrames,opts){
+  if(!opts || !opts.maxBytes) return;
+  var projected=encoded>0?writer.byteLength/encoded*expectedFrames:0;
+  if(writer.byteLength>opts.maxBytes ||
+     (encoded>=8 && projected>opts.maxBytes*1.15))
+    throw tooBigError();
+}
+async function captureBySeek(v,s,opts,maxT){
+  var canvas=document.createElement("canvas");
+  canvas.width=s.width; canvas.height=s.height;
+  var ctx=canvas.getContext("2d",{willReadFrequently:true});
+  var writer=new GifWriter(s.width,s.height);
+  var lastData=null, consecTimeouts=0;
+  for(var i=0;i<s.frames;i++){
+    var t=Math.min(state.trimStart+0.05+i/s.fps,maxT);
+    var shot=await captureFrame(v,ctx,s.width,s.height,t,maxT,i===0);
+    if(i===0 && shot.black)
+      throw modeFailError("逐帧定位截到的第一帧是纯黑");
+    consecTimeouts=shot.timedOut?consecTimeouts+1:0;
+    if(consecTimeouts>=3 && i<s.frames-1)
+      throw modeFailError("逐帧定位连续超时");
+    var data=(shot.black && lastData)?lastData:shot.data;
+    lastData=data;
+    var delayCs=Math.max(2,Math.round((i+1)*100/s.fps)-Math.round(i*100/s.fps));
+    writer.addFrame(data,delayCs,s.colors);
+    checkGifTooBig(writer,i+1,s.frames,opts);
+    showProgress(20+(i+1)/s.frames*80,"正在转 GIF… 第 "+(i+1)+" / "+s.frames+" 帧");
+    if(i%2===0) await sleep(0);
+  }
+  return {blob:writer.finish(),frames:s.frames,width:s.width,
+    height:s.height,fps:s.fps};
+}
+function captureByPlayback(v,s,opts){
+  return new Promise(function(resolve,reject){
+    var start=state.trimStart;
+    var end=Math.min(state.trimEnd,v.duration);
+    var interval=1/s.fps;
+    var canvas=document.createElement("canvas");
+    canvas.width=s.width; canvas.height=s.height;
+    var ctx=canvas.getContext("2d",{willReadFrequently:true});
+    var writer=new GifWriter(s.width,s.height);
+    var pending=[]; // {data,t} 已截未编码，编码跟不上播放时靠它缓冲
+    var captured=0, encoded=0, lastData=null, blackSkips=0;
+    var nextTarget=start;
+    var settled=false, watchdog=null, rafId=0;
+    var useRvfc=typeof v.requestVideoFrameCallback==="function";
+    var lastMediaTime=-1, lastAdvanceAt=Date.now(), playStartedAt=0;
+    function cleanup(){
+      clearInterval(watchdog);
+      if(rafId) cancelAnimationFrame(rafId);
+      try{ v.pause(); }catch(e){}
+    }
+    function fail(e){
+      if(settled) return; settled=true; cleanup(); reject(e);
+    }
+    function encodeOldest(nextT){
+      var f=pending.shift();
+      var delayCs=Math.max(2,Math.round((nextT-f.t)*100));
+      writer.addFrame(f.data,delayCs,s.colors);
+      encoded++;
+      checkGifTooBig(writer,encoded,s.frames,opts);
+    }
+    function done(){
+      if(settled) return;
+      try{
+        while(pending.length>1) encodeOldest(pending[1].t);
+        if(pending.length) encodeOldest(end);
+      }catch(e){ fail(e); return; }
+      if(captured===0 || (captured===1 && s.frames>4)){
+        fail(modeFailError("播放捕获没取到足够画面"));
+        return;
+      }
+      settled=true; cleanup();
+      showProgress(100,"正在转 GIF… 第 "+captured+" / 约 "+s.frames+" 帧");
+      resolve({blob:writer.finish(),frames:encoded,width:s.width,
+        height:s.height,fps:s.fps});
+    }
+    function onFrame(mediaTime){
+      if(settled) return;
+      if(mediaTime>lastMediaTime+0.001){
+        lastMediaTime=mediaTime; lastAdvanceAt=Date.now();
+      }
+      try{
+        if(mediaTime>=nextTarget && mediaTime<end){
+          ctx.drawImage(v,0,0,s.width,s.height);
+          var data;
+          try{ data=ctx.getImageData(0,0,s.width,s.height); }
+          catch(e){
+            fail(stageError("decode",
+              "视频解码失败：浏览器不允许读取这个视频的画面。可以先选 MP4 下载文件，再上传该文件回来转换。"));
+            return;
+          }
+          if(captured===0 && isBlackFrame(data) && blackSkips<10 &&
+             mediaTime<end-interval){
+            /* 第一帧纯黑（画面还没出来）：跳过等下一帧呈现，封面不黑 */
+            blackSkips++;
+            nextTarget=mediaTime+0.01;
+          }else{
+            if(isBlackFrame(data) && lastData) data=lastData;
+            pending.push({data:data,t:Math.max(mediaTime,start)});
+            lastData=data; captured++;
+            /* 采样点贴目标帧率网格走；编码跟不上导致落后时才跳到当前时间后，
+               帧间隔按真实时间戳写 delay，时长和动作速度不变 */
+            nextTarget+=interval;
+            if(nextTarget<mediaTime+interval*0.5)
+              nextTarget=mediaTime+interval*0.5;
+            while(pending.length>2) encodeOldest(pending[1].t);
+            showProgress(
+              20+clamp((mediaTime-start)/Math.max(0.1,end-start),0,1)*80,
+              "正在转 GIF… 第 "+captured+" / 约 "+s.frames+" 帧");
+          }
+        }
+      }catch(e){ fail(e); return; }
+      if(mediaTime>=end-0.001 || v.ended){ done(); return; }
+      schedule();
+    }
+    function schedule(){
+      if(settled) return;
+      if(useRvfc){
+        try{
+          v.requestVideoFrameCallback(function(now,meta){
+            onFrame(meta && isFinite(meta.mediaTime)
+              ? meta.mediaTime : v.currentTime);
+          });
+          return;
+        }catch(e){ useRvfc=false; }
+      }
+      rafId=requestAnimationFrame(function(){ onFrame(v.currentTime); });
+    }
+    watchdog=setInterval(function(){
+      if(settled) return;
+      if(v.ended || v.currentTime>=end-0.001){ done(); return; }
+      var now=Date.now();
+      if(now-lastAdvanceAt>3000){
+        fail(modeFailError("播放捕获 3 秒没有新画面"));
+        return;
+      }
+      if(playStartedAt && now-playStartedAt>((end-start)+20)*1000)
+        fail(modeFailError("播放捕获超时"));
+    },400);
+    var maxT=Math.max(start,end-0.03);
+    seekTo(v,Math.min(start+0.02,maxT),false).then(function(){
+      if(settled) return;
+      lastAdvanceAt=Date.now(); playStartedAt=Date.now();
+      var p=null;
+      try{ p=v.play(); }
+      catch(e){ fail(modeFailError("播放被浏览器拒绝")); return; }
+      if(p && p.catch)
+        p.catch(function(){ fail(modeFailError("播放被浏览器拒绝")); });
+      schedule();
+    });
+  });
+}
 async function convertVideoToGif(opts){
   var item=curItem();
   var got=await getConvertVideo(item);
@@ -1681,29 +1880,31 @@ async function convertVideoToGif(opts){
     }
     var s=gifSettings(opts);
     if(s.frames>400) throw new Error("选段太长（约 "+s.frames+" 帧）。请先裁剪到 30 秒以内，或降低帧率再转。");
-    var canvas=document.createElement("canvas");
-    canvas.width=s.width; canvas.height=s.height;
-    var ctx=canvas.getContext("2d",{willReadFrequently:true});
-    var writer=new GifWriter(s.width,s.height);
     /* 起始不要正好落在 0 秒（或裁剪起点整点）：那一刻画面常还没解码出来，
        整体偏移 0.05 秒，并钳在选段/视频末尾之内。 */
     var maxT=Math.max(state.trimStart,
       Math.min(state.trimEnd,v.duration)-0.03);
-    for(var i=0;i<s.frames;i++){
-      var t=Math.min(state.trimStart+0.05+i/s.fps,maxT);
-      var data=await captureFrame(v,ctx,s.width,s.height,t,maxT,i===0);
-      var delayCs=Math.max(2,Math.round((i+1)*100/s.fps)-Math.round(i*100/s.fps));
-      writer.addFrame(data,delayCs,s.colors);
-      if(opts && opts.maxBytes){
-        var projected=writer.byteLength/(i+1)*s.frames;
-        if(writer.byteLength>opts.maxBytes ||
-           (i+1>=8 && projected>opts.maxBytes*1.15))
-          throw tooBigError();
+    var forced=/[?&]capture=(play|seek)/.exec(location.search||"");
+    var primary=forced?forced[1]:(isMobileUA()?"play":"seek");
+    var modes=[primary,primary==="play"?"seek":"play"];
+    var lastModeErr=null;
+    for(var mi=0;mi<modes.length;mi++){
+      try{
+        return modes[mi]==="play"
+          ? await captureByPlayback(v,s,opts)
+          : await captureBySeek(v,s,opts,maxT);
+      }catch(e){
+        if(!e || !e.modeFail) throw e;
+        lastModeErr=e;
+        try{ v.pause(); }catch(err){}
+        if(mi<modes.length-1)
+          showProgress(20,"抽帧卡住，换一种方式重试…");
       }
-      showProgress(20+(i+1)/s.frames*80,"正在转 GIF… 第 "+(i+1)+" / "+s.frames+" 帧");
-      if(i%2===0) await sleep(0);
     }
-    return {blob:writer.finish(),frames:s.frames,width:s.width,height:s.height,fps:s.fps};
+    throw stageError("decode",
+      "视频抽帧失败：播放捕获和逐帧定位都没取到画面"+
+      (lastModeErr?"（"+lastModeErr.message+"）":"")+
+      "。可以先保存 MP4，或换个浏览器再试。");
   }finally{
     v.removeAttribute("src"); v.load(); v.remove();
   }
@@ -1765,10 +1966,10 @@ async function produceGif(){
   /* 体积阶梯：默认档自动降档压到 5MB 内；手动高档尊重选择只提醒。
      X 上的动图其实是 MP4（几百 KB），转真 GIF 逐帧存图体积大很多，
      所以不控体积很容易冲到十几 MB。 */
-  var ladder=gifLadder();
+  var ladder=planGifLadder();
   var convert=(state.fileIsGif && state.gifFrames)
     ? convertGifFramesToGif : convertVideoToGif;
-  var out=null, downgraded=false, seenEff={};
+  var out=null, downgraded=ladder.startIdx>0, seenEff={};
   for(var idx=0;idx<ladder.steps.length;idx++){
     var step=ladder.steps[idx];
     var isLast=idx===ladder.steps.length-1;
