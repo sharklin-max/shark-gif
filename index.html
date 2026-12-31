@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
+<meta name="referrer" content="no-referrer" />
 <meta name="description" content="鲨鱼动图工坊：粘贴 X 帖子链接，保存真 GIF 或 MP4，可裁剪选段、调帧率和宽度；也可打开本地视频/GIF 转换。全程在你的设备上处理，不上传、不留存、无需注册。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="鲨鱼动图工坊 · 保存 X 动图和视频" />
@@ -769,6 +770,7 @@ function parseXLink(text){
 }
 function fetchWithTimeout(url,ms,opts){
   opts=opts||{};
+  opts.referrerPolicy="no-referrer";
   if(typeof AbortController==="undefined") return fetch(url,opts);
   var ctrl=new AbortController();
   var timer=setTimeout(function(){ ctrl.abort(); },ms);
@@ -1106,6 +1108,8 @@ function hideProgress(){ $("progress").classList.remove("show"); }
    不把 video.twimg.com 直链直接塞给 video 元素：Safari 上经常加载失败
    且拿不到具体原因。先带 CORS 把文件 fetch 成 blob（失败逐档降清晰度、
    再试 VxTwitter 给出的地址），再用 blob objectURL 喂 video 抽帧。
+   video.twimg.com 对带 Referer 头的请求返回 403、不带返回 200，
+   所以所有 fetch 与 video 元素都必须 no-referrer（head 里也有 meta 兜底）。
    解析成功后后台预下载转换档 blob 缓存，点保存直接用，减少等待与
    分享手势过期。 */
 function candidateUrls(item,purpose){
@@ -1137,6 +1141,7 @@ async function fetchBlobFromUrl(url,onProgress){
     var res;
     try{
       res=await fetch(url,{mode:"cors",credentials:"omit",cache:"no-store",
+        referrerPolicy:"no-referrer",
         signal:ctrl?ctrl.signal:undefined});
     }catch(e){
       var nerr=new Error(e&&e.name==="AbortError"?"下载超时":"网络不通");
@@ -1261,6 +1266,8 @@ function openVideoForConvert(src,downloaded){
     var v=document.createElement("video");
     v.muted=true; v.playsInline=true; v.preload="auto";
     v.setAttribute("playsinline","");
+    v.referrerPolicy="no-referrer";
+    v.setAttribute("referrerpolicy","no-referrer");
     if(/^https?:/i.test(src)) v.crossOrigin="anonymous";
     var timer=setTimeout(function(){
       cleanup();
