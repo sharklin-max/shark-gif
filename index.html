@@ -421,7 +421,13 @@ function isIOS(){
 }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 
+/* 分阶段错误：stage 区分解析接口 / 无媒体 / 视频下载 / 视频解码，
+   message 直接写清阶段与下一步，不再笼统报一个加载失败。 */
+function stageError(stage,message){
+  var e=new Error(message); e.stage=stage; return e;
+}
 var parseStateData=null;
+var lastParseSuccess=null;
 function renderParseState(){
   var el=$("parseState");
   if(!parseStateData){ el.className="parse-state"; return; }
@@ -432,7 +438,14 @@ function renderParseState(){
 }
 function setParseState(type,titleKey,sub){
   parseStateData=type?{type:type,titleKey:titleKey,sub:sub||""}:null;
+  if(type==="success") lastParseSuccess=parseStateData;
   renderParseState();
+}
+function restoreParseSuccess(){
+  if(lastParseSuccess && parseStateData && parseStateData.type==="error"){
+    parseStateData=lastParseSuccess;
+    renderParseState();
+  }
 }
 var toastTimer=null;
 function showToast(type,title,sub,duration){
@@ -444,11 +457,14 @@ function showToast(type,title,sub,duration){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){ el.className="toast"+(type==="error"?" error":""); },duration||3600);
 }
-function saveFailToast(reason){
-  if(reason && /failed to fetch|load failed|network/i.test(reason)){
-    reason="网络或跨域拦截，确认链接能打开后再试";
+function saveFailToast(err){
+  var detail=(err && err.message) ? err.message : String(err||"稍后再试");
+  if(!(err && err.stage) && /failed to fetch|load failed|network/i.test(detail)){
+    detail="视频文件下载失败：当前网络连不上 X 媒体服务器，换个网络或开代理再试";
   }
-  showToast("error",T("saveFail")+(reason?"\uff1a"+reason:""),"",5200);
+  // 失败图标下写清具体阶段，toast 同步一份
+  setParseState("error","saveFail",detail);
+  showToast("error",T("saveFail"),detail,6500);
 }
 function downloadBlob(blob,filename){
   var url=URL.createObjectURL(blob);
@@ -461,7 +477,8 @@ function downloadBlob(blob,filename){
 }
 function finishSave(blob,filename,info,tip,titleOverride){
   try{ downloadBlob(blob,filename); }
-  catch(e){ saveFailToast(e.message||""); return; }
+  catch(e){ saveFailToast(e); return; }
+  restoreParseSuccess();
   var lines=[];
   if(info) lines.push(info);
   if(tip) lines.push(tip);
@@ -474,7 +491,7 @@ var state={
   kind:null,            // 'x' | 'file' | 'direct'
   items:[],             // [{url, convUrl, type:'video'|'gif', width, height, duration, thumb}]
   current:0,
-  author:"", tweetId:"", text:"",
+  author:"", user:"", tweetId:"", text:"", vxAltPromise:null,
   file:null, objectUrl:null, fileIsGif:false, gifFrames:null, // gifFrames: {frames:[{bitmap,duration}], duration, width, height}
   duration:0, trimStart:0, trimEnd:0,
   busy:false, parsing:false, pendingTrimEnd:null, lastParsed:"",
@@ -482,6 +499,14 @@ var state={
 };
 
 function curItem(){ return state.items[state.current]||null; }
+function disposeItems(){
+  state.items.forEach(function(it){
+    if(it._blobUrl) URL.revokeObjectURL(it._blobUrl);
+    it._blob=null; it._blobUrl=null; it._blobPromise=null;
+  });
+  state.vxAltPromise=null;
+  preparedCache=null; sharePendingSig=null;
+}
 function isTrimmed(){
   return state.duration>0 && (state.trimStart>0.05 || state.trimEnd<state.duration-0.05);
 }
@@ -568,7 +593,7 @@ function deliverShare(prepared){
   try{ result=navigator.share({files:[file]}); }
   catch(e){ handleShareError(e,prepared); return; }
   result.then(function(){
-    sharePendingSig=null; syncSaveButtons();
+    sharePendingSig=null; syncSaveButtons(); restoreParseSuccess();
     var lines=[];
     if(prepared.info) lines.push(prepared.info);
     if(prepared.tip) lines.push(prepared.tip);
@@ -597,7 +622,7 @@ async function onSave(mode){
     deliver(mode,prepared);
   }catch(e){
     hideProgress();
-    saveFailToast(e.message||"稍后再试");
+    saveFailToast(e);
   }finally{
     state.busy=false; setBusyUI(); syncSaveButtons();
   }
@@ -742,26 +767,64 @@ function parseXLink(text){
   if(m2) return {user:"i", id:m2[1]};
   return null;
 }
+function fetchWithTimeout(url,ms,opts){
+  opts=opts||{};
+  if(typeof AbortController==="undefined") return fetch(url,opts);
+  var ctrl=new AbortController();
+  var timer=setTimeout(function(){ ctrl.abort(); },ms);
+  opts.signal=ctrl.signal;
+  return fetch(url,opts).then(function(res){
+    clearTimeout(timer); return res;
+  },function(e){
+    clearTimeout(timer); throw e;
+  });
+}
+async function fetchJsonApi(url,label){
+  var res;
+  try{ res=await fetchWithTimeout(url,12000,{credentials:"omit"}); }
+  catch(e){
+    var err=stageError("api",label+" 解析接口连不上（"+(e&&e.name==="AbortError"?"请求超时":"网络不通")+"）");
+    err.network=true; throw err;
+  }
+  if(!res.ok){
+    var herr=stageError("api",label+" 解析接口返回 "+res.status);
+    herr.httpStatus=res.status; throw herr;
+  }
+  try{ return await res.json(); }
+  catch(e){
+    var jerr=stageError("api",label+" 解析接口返回内容读不懂");
+    jerr.network=false; throw jerr;
+  }
+}
 async function fetchFx(user,id){
-  var res=await fetch("https://api.fxtwitter.com/"+encodeURIComponent(user)+"/status/"+id);
-  if(!res.ok) throw new Error("fx "+res.status);
-  var data=await res.json();
-  if(!data || data.code!==200 || !data.tweet) throw new Error("fx code "+(data&&data.code));
+  var data=await fetchJsonApi(
+    "https://api.fxtwitter.com/"+encodeURIComponent(user)+"/status/"+id,"FxTwitter");
+  if(!data || data.code!==200 || !data.tweet){
+    var err=stageError("api","FxTwitter 解析接口返回 "+((data&&data.code)||"异常"));
+    err.httpStatus=data&&data.code; throw err;
+  }
   var t=data.tweet, media=t.media||{};
   var list=media.all||media.videos||[];
   var items=[];
   list.forEach(function(v){
     if(v.type!=="video" && v.type!=="gif") return;
-    var variants=(v.variants||[]).filter(function(x){ return x.content_type==="video/mp4" && x.url; })
-      .sort(function(a,b){ return (a.bitrate||0)-(b.bitrate||0); });
+    var seen={}, variants=[];
+    (v.variants||[]).forEach(function(x){
+      if(x.content_type!=="video/mp4" || !x.url || seen[x.url]) return;
+      seen[x.url]=true;
+      variants.push({url:x.url,bitrate:x.bitrate||0});
+    });
+    if(v.url && !seen[v.url]) variants.push({url:v.url,bitrate:0});
+    variants.sort(function(a,b){ return b.bitrate-a.bitrate; });
     var conv=v.url;
     if(variants.length){
-      var pick=variants[0];
-      variants.forEach(function(x){ if((x.bitrate||0)<=1000000) pick=x; });
+      var asc=variants.slice().sort(function(a,b){ return a.bitrate-b.bitrate; });
+      var pick=asc[0];
+      asc.forEach(function(x){ if(x.bitrate<=1000000) pick=x; });
       conv=pick.url;
     }
     items.push({
-      url:v.url, convUrl:conv, type:v.type,
+      url:v.url, convUrl:conv, variants:variants, type:v.type,
       width:v.width||0, height:v.height||0, duration:v.duration||0,
       thumb:v.thumbnail_url||""
     });
@@ -769,22 +832,50 @@ async function fetchFx(user,id){
   return {author:(t.author&&t.author.screen_name)||user, text:t.text||"", items:items};
 }
 async function fetchVx(user,id){
-  var res=await fetch("https://api.vxtwitter.com/"+encodeURIComponent(user)+"/status/"+id);
-  if(!res.ok) throw new Error("vx "+res.status);
-  var data=await res.json();
+  var data=await fetchJsonApi(
+    "https://api.vxtwitter.com/"+encodeURIComponent(user)+"/status/"+id,"VxTwitter");
   var items=[];
   (data.media_extended||[]).forEach(function(v){
     if(v.type!=="video" && v.type!=="gif") return;
-    items.push({url:v.url, convUrl:v.url, type:v.type,
+    items.push({url:v.url, convUrl:v.url,
+      variants:[{url:v.url,bitrate:0}], type:v.type,
       width:(v.size&&v.size.width)||0, height:(v.size&&v.size.height)||0,
       duration:v.duration_millis?v.duration_millis/1000:0, thumb:v.thumbnail_url||""});
   });
   if(!items.length && data.mediaURLs){
     data.mediaURLs.forEach(function(u){
-      if(/\.mp4($|\?)/.test(u)) items.push({url:u,convUrl:u,type:"video",width:0,height:0,duration:0,thumb:""});
+      if(/\.mp4($|\?)/.test(u)) items.push({url:u,convUrl:u,
+        variants:[{url:u,bitrate:0}],type:"video",width:0,height:0,duration:0,thumb:""});
     });
   }
   return {author:data.user_screen_name||user, text:data.text||"", items:items};
+}
+/* FxTwitter 失败切 VxTwitter，两边都失败再整体重试一次。
+   返回 {result} 或 {noMedia:true} 或抛分阶段 api 错误。 */
+async function resolvePost(user,id){
+  var errors=[], sawEmpty=false;
+  for(var round=0;round<2;round++){
+    if(round>0) await sleep(700);
+    var apis=[fetchFx,fetchVx];
+    for(var i=0;i<apis.length;i++){
+      try{
+        var result=await apis[i](user,id);
+        if(result.items.length) return {result:result};
+        sawEmpty=true;
+      }catch(e){ errors.push(e); }
+    }
+    if(sawEmpty && errors.length===0) return {noMedia:true};
+  }
+  if(sawEmpty) return {noMedia:true};
+  var allNetwork=errors.length>0 && errors.every(function(e){ return e.network; });
+  if(allNetwork){
+    throw stageError("api",
+      "解析接口连不上：FxTwitter 和 VxTwitter 都没响应，当前网络连不上 X 媒体服务器，换个网络或开代理再试。");
+  }
+  var statuses=errors.map(function(e){ return e.httpStatus; }).filter(Boolean);
+  throw stageError("api",
+    "解析接口没拿到这条帖子"+(statuses.length?"（返回 "+statuses.join(" / ")+"）":"")+
+    "：帖子可能已删除、设为私密或受保护，确认链接能在 X 打开后再试。");
 }
 
 async function parseLink(raw){
@@ -796,22 +887,23 @@ async function parseLink(raw){
       loadDirect(text); return;
     }
     $("panel").classList.remove("show");
-    setParseState("error","parseFail","没认出这是 X 帖子链接，请贴 x.com/用户名/status/数字 形式的链接。");
+    setParseState("error","parseFail","链接没认出来：请贴 x.com/用户名/status/数字 形式的 X 帖子链接。");
     return;
   }
   state.busy=true; state.parsing=true; setBusyUI();
   $("panel").classList.remove("show");
   setParseState("loading","parsing","");
   try{
-    var result=null, lastErr=null;
-    try{ result=await fetchFx(link.user,link.id); }
-    catch(e){ lastErr=e; result=await fetchVx(link.user,link.id); }
-    if(!result.items.length){
-      setParseState("error","parseFail","这条帖子里没有视频或动图，换一条带视频/GIF 的帖子试试。");
+    var resolved=await resolvePost(link.user,link.id);
+    if(resolved.noMedia){
+      setParseState("error","parseFail","帖子里没有媒体：这条帖子没有视频或动图，换一条带视频/GIF 的帖子试试。");
       return;
     }
+    var result=resolved.result;
+    disposeItems();
     state.kind="x"; state.items=result.items; state.current=0;
-    state.author=result.author; state.tweetId=link.id; state.text=result.text;
+    state.author=result.author; state.user=link.user;
+    state.tweetId=link.id; state.text=result.text;
     state.file=null; state.fileIsGif=false; state.gifFrames=null;
     state.lastParsed=text;
     var first=result.items[0];
@@ -819,16 +911,18 @@ async function parseLink(raw){
       "@"+result.author+" · "+(result.items.length>1?result.items.length+" 个媒体":(first.type==="gif"?"动图":"视频"))+(first.duration?" · 时长 "+fmtTime(first.duration):""));
     showPanel();
   }catch(e){
-    setParseState("error","parseFail","帖子可能已删除、设为私密或受保护，或网络接口暂时不可用。");
+    setParseState("error","parseFail",e.message||"解析接口连不上，稍后再试。");
   }finally{
     state.busy=false; state.parsing=false; setBusyUI();
   }
 }
 function loadDirect(url){
   var isGif=/\.gif($|\?)/i.test(url);
-  state.kind="direct"; state.author=""; state.tweetId=""; state.text="";
+  disposeItems();
+  state.kind="direct"; state.author=""; state.user=""; state.tweetId=""; state.text="";
   state.file=null; state.fileIsGif=isGif; state.gifFrames=null;
-  state.items=[{url:url,convUrl:url,type:isGif?"gif":"video",width:0,height:0,duration:0,thumb:""}];
+  state.items=[{url:url,convUrl:url,variants:[{url:url,bitrate:0}],
+    type:isGif?"gif":"video",width:0,height:0,duration:0,thumb:""}];
   state.current=0; state.lastParsed=url;
   setParseState("success","parseSuccess",isGif?"动图直链":"视频直链");
   showPanel();
@@ -839,10 +933,11 @@ async function loadFile(file){
   if(!file) return;
   if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
   state.objectUrl=URL.createObjectURL(file);
-  state.file=file; state.kind="file"; state.author=""; state.tweetId=""; state.text="";
+  disposeItems();
+  state.file=file; state.kind="file"; state.author=""; state.user=""; state.tweetId=""; state.text="";
   state.fileIsGif=(file.type==="image/gif" || /\.gif$/i.test(file.name));
   state.gifFrames=null;
-  state.items=[{url:state.objectUrl,convUrl:state.objectUrl,
+  state.items=[{url:state.objectUrl,convUrl:state.objectUrl,variants:[],
     type:state.fileIsGif?"gif":"video",width:0,height:0,duration:0,thumb:"",name:file.name}];
   state.current=0;
   if(state.fileIsGif && window.ImageDecoder){
@@ -929,34 +1024,25 @@ function preparePanel(){
       state.pendingTrimEnd=null;
     }else setupTrim();
     updateEst();
+    startPrefetch(item);
     return;
   }
-  // 时长/尺寸未知时用隐藏的 video 只读元数据，不展示任何画面
+  // 时长/尺寸未知（X 动图常见 duration=0）：不直连 twimg 探元数据，
+  // 靠后台预下载的 blob 探时长，探到后自动填好裁剪区；不展示画面。
   state.duration=item.duration||0;
   setupTrim();
   updateEst();
-  var v=document.createElement("video");
-  v.muted=true; v.playsInline=true; v.preload="metadata";
-  v.setAttribute("playsinline","");
-  if(state.kind!=="file") v.crossOrigin="anonymous";
-  v.addEventListener("loadedmetadata",function(){
-    if(curItem()!==item) return;
-    state.duration=v.duration||item.duration||0;
-    item.duration=state.duration;
-    if(!item.width){ item.width=v.videoWidth; item.height=v.videoHeight; }
-    renderMeta(item);
-    if(state.pendingTrimEnd!=null){
-      setupTrim(0,Math.min(state.pendingTrimEnd,state.duration));
-      state.pendingTrimEnd=null;
-    }else setupTrim();
-    updateEst();
-    v.removeAttribute("src"); v.load();
-  },{once:true});
-  v.addEventListener("error",function(){
-    if(curItem()!==item) return;
-    $("trimNote").textContent="读不到时长信息，裁剪不可用；仍可整段保存。";
-  },{once:true});
-  v.src=item.url;
+  if(state.kind==="file"){
+    openVideoForConvert(state.objectUrl,false).then(function(v){
+      applyProbedMeta(item,v);
+      v.removeAttribute("src"); v.load();
+    }).catch(function(){
+      if(curItem()===item)
+        $("trimNote").textContent="读不到时长信息，裁剪不可用；仍可整段保存。";
+    });
+  }else{
+    startPrefetch(item);
+  }
 }
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g,function(c){
@@ -1016,23 +1102,234 @@ function showProgress(pct,text){
   $("progressText").textContent=text;
 }
 function hideProgress(){ $("progress").classList.remove("show"); }
-/* ============ 视频抽帧转 GIF ============ */
-function openVideoForConvert(src,crossOrigin){
+/* ============ 视频文件下载（先 fetch 成 blob，再喂 video 抽帧） ============
+   不把 video.twimg.com 直链直接塞给 video 元素：Safari 上经常加载失败
+   且拿不到具体原因。先带 CORS 把文件 fetch 成 blob（失败逐档降清晰度、
+   再试 VxTwitter 给出的地址），再用 blob objectURL 喂 video 抽帧。
+   解析成功后后台预下载转换档 blob 缓存，点保存直接用，减少等待与
+   分享手势过期。 */
+function candidateUrls(item,purpose){
+  var urls=[];
+  function add(u){ if(u && urls.indexOf(u)<0) urls.push(u); }
+  var vars=(item.variants||[]).slice()
+    .sort(function(a,b){ return (b.bitrate||0)-(a.bitrate||0); });
+  if(purpose==="original"){
+    add(item.url);
+    vars.forEach(function(v){ add(v.url); });
+  }else{
+    var conv=item.convUrl||item.url;
+    add(conv);
+    var convBitrate=null;
+    vars.forEach(function(v){ if(v.url===conv) convBitrate=v.bitrate||0; });
+    if(convBitrate!=null){
+      vars.filter(function(v){ return (v.bitrate||0)<convBitrate; })
+        .forEach(function(v){ add(v.url); });
+    }
+    vars.forEach(function(v){ add(v.url); });
+    add(item.url);
+  }
+  return urls;
+}
+async function fetchBlobFromUrl(url,onProgress){
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },60000):null;
+  try{
+    var res;
+    try{
+      res=await fetch(url,{mode:"cors",credentials:"omit",cache:"no-store",
+        signal:ctrl?ctrl.signal:undefined});
+    }catch(e){
+      var nerr=new Error(e&&e.name==="AbortError"?"下载超时":"网络不通");
+      nerr.network=true; throw nerr;
+    }
+    if(!res.ok){
+      var herr=new Error("服务器返回 "+res.status);
+      herr.httpStatus=res.status; throw herr;
+    }
+    var totalLen=parseInt(res.headers.get("content-length")||"0",10);
+    var blob;
+    if(res.body && res.body.getReader){
+      var reader=res.body.getReader(), parts=[], got=0;
+      while(true){
+        var step=await reader.read();
+        if(step.done) break;
+        parts.push(step.value); got+=step.value.length;
+        if(onProgress) onProgress(got,totalLen);
+      }
+      blob=new Blob(parts,{type:res.headers.get("content-type")||"video/mp4"});
+    }else{
+      blob=await res.blob();
+      if(onProgress) onProgress(blob.size,totalLen||blob.size);
+    }
+    if(!blob.size) throw new Error("下载到的文件是空的");
+    var type=(blob.type||"").toLowerCase();
+    if(type.indexOf("text/html")>=0 || type.indexOf("application/json")>=0){
+      throw new Error("服务器返回的不是视频文件");
+    }
+    return blob;
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+function vxAltUrls(item){
+  if(state.kind!=="x" || !state.tweetId) return Promise.resolve([]);
+  if(!state.vxAltPromise){
+    state.vxAltPromise=fetchVx(state.user||state.author,state.tweetId)
+      .then(function(r){
+        var match=r.items[state.current]||r.items[0];
+        if(!match) return [];
+        var urls=[match.url,match.convUrl];
+        (match.variants||[]).forEach(function(v){ urls.push(v.url); });
+        return urls.filter(Boolean);
+      })
+      .catch(function(){ return []; });
+  }
+  return state.vxAltPromise;
+}
+async function downloadMediaBlob(item,purpose,onProgress){
+  var tried=[], lastNetwork=false, lastStatus=0, triedVx=false;
+  async function attempt(url){
+    if(!url || tried.indexOf(url)>=0) return null;
+    tried.push(url);
+    try{
+      var blob=await fetchBlobFromUrl(url,onProgress);
+      return {blob:ensureType(blob,"video/mp4"),sourceUrl:url};
+    }catch(e){
+      if(e.network) lastNetwork=true;
+      if(e.httpStatus) lastStatus=e.httpStatus;
+      return null;
+    }
+  }
+  var urls=candidateUrls(item,purpose);
+  for(var i=0;i<urls.length;i++){
+    var got=await attempt(urls[i]);
+    if(got) return got;
+  }
+  var alt=await vxAltUrls(item);
+  for(var j=0;j<alt.length;j++){
+    if(tried.indexOf(alt[j])<0) triedVx=true;
+    var gotAlt=await attempt(alt[j]);
+    if(gotAlt) return gotAlt;
+  }
+  var host=state.kind==="x"?"X 媒体服务器":"视频文件所在的服务器";
+  var triedNote="（已试 "+tried.length+" 个地址"+
+    (triedVx?"，含 VxTwitter 地址":"")+"）";
+  if(lastNetwork){
+    throw stageError("download",
+      "视频文件下载失败：当前网络连不上 "+host+"，换个网络或开代理再试"+triedNote+"。");
+  }
+  throw stageError("download",
+    "视频文件下载失败："+host+(lastStatus?"返回 "+lastStatus:"没给出可用文件")+
+    "，地址可能已过期，重新贴一次链接解析再试"+triedNote+"。");
+}
+function ensureConvBlob(item,onProgress){
+  if(item._blob) return Promise.resolve(
+    {blob:item._blob,objectUrl:item._blobUrl,sourceUrl:item._blobSource});
+  if(!item._blobPromise){
+    item._blobPromise=downloadMediaBlob(item,"convert",onProgress)
+      .then(function(got){
+        item._blob=got.blob;
+        item._blobSource=got.sourceUrl;
+        item._blobUrl=URL.createObjectURL(got.blob);
+        item._blobPromise=null;
+        return {blob:got.blob,objectUrl:item._blobUrl,sourceUrl:got.sourceUrl};
+      })
+      .catch(function(e){
+        item._blobPromise=null;
+        throw e;
+      });
+  }
+  return item._blobPromise;
+}
+async function fetchOriginalBlob(item,onProgress){
+  if(item._blob && item._blobSource===item.url){
+    return {blob:item._blob,sourceUrl:item._blobSource,fallback:false};
+  }
+  try{
+    var got=await downloadMediaBlob(item,"original",onProgress);
+    return {blob:got.blob,sourceUrl:got.sourceUrl,
+      fallback:got.sourceUrl!==item.url};
+  }catch(e){
+    if(item._blob){
+      return {blob:item._blob,sourceUrl:item._blobSource,fallback:true};
+    }
+    throw e;
+  }
+}
+function openVideoForConvert(src,downloaded){
   return new Promise(function(resolve,reject){
     var v=document.createElement("video");
     v.muted=true; v.playsInline=true; v.preload="auto";
     v.setAttribute("playsinline","");
-    if(crossOrigin) v.crossOrigin="anonymous";
-    var timer=setTimeout(function(){ reject(new Error("视频加载超时")); },30000);
-    v.addEventListener("loadedmetadata",function(){
-      clearTimeout(timer); resolve(v);
-    },{once:true});
-    v.addEventListener("error",function(){
-      clearTimeout(timer); reject(new Error("视频加载失败"));
-    },{once:true});
+    if(/^https?:/i.test(src)) v.crossOrigin="anonymous";
+    var timer=setTimeout(function(){
+      cleanup();
+      reject(stageError("decode",
+        "视频解码超时：等了 15 秒浏览器还没读出画面，重新保存一次，或换个浏览器试试。"));
+    },15000);
+    function cleanup(){
+      clearTimeout(timer);
+      v.removeEventListener("loadedmetadata",onMeta);
+      v.removeEventListener("error",onErr);
+    }
+    function onMeta(){ cleanup(); resolve(v); }
+    function onErr(){
+      cleanup();
+      reject(stageError("decode",downloaded
+        ?"视频解码失败：文件已下载，但浏览器读不了这个视频（编码可能不受支持），保存 MP4 或换个浏览器试试。"
+        :"视频解码失败：浏览器读不了这个文件（编码可能不受支持），换个浏览器或换个文件试试。"));
+    }
+    v.addEventListener("loadedmetadata",onMeta);
+    v.addEventListener("error",onErr);
     v.src=src;
   });
 }
+function applyProbedMeta(item,v){
+  if(v && isFinite(v.duration) && v.duration>0) item.duration=v.duration;
+  if(v && v.videoWidth && !item.width){
+    item.width=v.videoWidth; item.height=v.videoHeight;
+  }
+  if(curItem()!==item) return;
+  renderMeta(item);
+  var hadTrim=state.duration>0 && state.trimEnd>0;
+  state.duration=item.duration||state.duration;
+  if(!hadTrim && state.duration>0){
+    if(state.pendingTrimEnd!=null){
+      setupTrim(0,Math.min(state.pendingTrimEnd,state.duration));
+      state.pendingTrimEnd=null;
+    }else setupTrim();
+  }else updateTrimUI();
+  updateEst();
+}
+/* 解析成功后后台预下载转换档 blob，并顺带探出时长/尺寸填好裁剪区。
+   失败不打扰用户：点保存时会重新走完整下载链路并报具体阶段。 */
+function startPrefetch(item){
+  if(!item || state.kind==="file") return;
+  if(state.kind==="direct" && state.fileIsGif) return;
+  ensureConvBlob(item).then(function(got){
+    if(item.duration>0 && item.width>0) return null;
+    return openVideoForConvert(got.objectUrl,true).then(function(v){
+      applyProbedMeta(item,v);
+      v.removeAttribute("src"); v.load();
+    });
+  }).catch(function(){ /* 保存时重试并报阶段 */ });
+}
+async function getConvertVideo(item){
+  if(state.kind==="file"){
+    return {video:await openVideoForConvert(state.objectUrl,false),
+      sourceUrl:state.objectUrl};
+  }
+  showProgress(4,"正在下载视频文件…");
+  var got=await ensureConvBlob(item,function(done,total){
+    if(total>0) showProgress(4+done/total*16,
+      "正在下载视频文件… "+fmtSize(done)+" / "+fmtSize(total));
+  });
+  showProgress(20,"视频已下载，正在准备抽帧…");
+  return {video:await openVideoForConvert(got.objectUrl,true),
+    sourceUrl:got.sourceUrl};
+}
+
+/* ============ 视频抽帧转 GIF ============ */
 function seekTo(v,t){
   return new Promise(function(resolve,reject){
     var timer=setTimeout(function(){ cleanup(); resolve(); },4000);
@@ -1044,28 +1341,39 @@ function seekTo(v,t){
 }
 async function convertVideoToGif(){
   var item=curItem();
-  var s=gifSettings();
-  if(s.frames>400) throw new Error("选段太长（约 "+s.frames+" 帧）。请先裁剪到 30 秒以内，或降低帧率再转。");
-  var src=item.convUrl||item.url;
-  var v=await openVideoForConvert(src,state.kind!=="file");
-  var canvas=document.createElement("canvas");
-  canvas.width=s.width; canvas.height=s.height;
-  var ctx=canvas.getContext("2d",{willReadFrequently:true});
-  var writer=new GifWriter(s.width,s.height);
-  for(var i=0;i<s.frames;i++){
-    var t=state.trimStart+i/s.fps;
-    await seekTo(v,t);
-    ctx.drawImage(v,0,0,s.width,s.height);
-    var data;
-    try{ data=ctx.getImageData(0,0,s.width,s.height); }
-    catch(e){ throw new Error("这个视频不允许跨域抽帧，无法在浏览器里转 GIF。可以先选 MP4 下载文件，再上传该文件回来转换。"); }
-    var delayCs=Math.max(2,Math.round((i+1)*100/s.fps)-Math.round(i*100/s.fps));
-    writer.addFrame(data,delayCs);
-    showProgress((i+1)/s.frames*100,"正在转 GIF… 第 "+(i+1)+" / "+s.frames+" 帧");
-    if(i%2===0) await sleep(0);
+  var got=await getConvertVideo(item);
+  var v=got.video;
+  try{
+    applyProbedMeta(item,v);
+    if(!isFinite(v.duration) || v.duration<=0){
+      throw stageError("decode",
+        "视频解码失败：读不到视频时长，浏览器可能不支持这个编码，保存 MP4 或换个浏览器试试。");
+    }
+    var s=gifSettings();
+    if(s.frames>400) throw new Error("选段太长（约 "+s.frames+" 帧）。请先裁剪到 30 秒以内，或降低帧率再转。");
+    var canvas=document.createElement("canvas");
+    canvas.width=s.width; canvas.height=s.height;
+    var ctx=canvas.getContext("2d",{willReadFrequently:true});
+    var writer=new GifWriter(s.width,s.height);
+    for(var i=0;i<s.frames;i++){
+      var t=state.trimStart+i/s.fps;
+      await seekTo(v,t);
+      ctx.drawImage(v,0,0,s.width,s.height);
+      var data;
+      try{ data=ctx.getImageData(0,0,s.width,s.height); }
+      catch(e){
+        throw stageError("decode",
+          "视频解码失败：浏览器不允许读取这个视频的画面。可以先选 MP4 下载文件，再上传该文件回来转换。");
+      }
+      var delayCs=Math.max(2,Math.round((i+1)*100/s.fps)-Math.round(i*100/s.fps));
+      writer.addFrame(data,delayCs);
+      showProgress(20+(i+1)/s.frames*80,"正在转 GIF… 第 "+(i+1)+" / "+s.frames+" 帧");
+      if(i%2===0) await sleep(0);
+    }
+    return {blob:writer.finish(),frames:s.frames,width:s.width,height:s.height,fps:s.fps};
+  }finally{
+    v.removeAttribute("src"); v.load();
   }
-  v.removeAttribute("src"); v.load();
-  return {blob:writer.finish(),frames:s.frames,width:s.width,height:s.height,fps:s.fps};
 }
 async function convertGifFramesToGif(){
   // 本地 GIF 裁剪后重编码
@@ -1102,9 +1410,12 @@ async function produceGif(){
     var blob;
     if(state.kind==="file") blob=state.file;
     else{
-      var res=await fetch(item.url);
-      if(!res.ok) throw new Error("下载原图失败（"+res.status+"）");
-      blob=await res.blob();
+      try{ blob=await fetchBlobFromUrl(item.url); }
+      catch(e){
+        throw stageError("download",e.network
+          ?"动图文件下载失败：当前网络连不上这个地址所在的服务器，换个网络或开代理再试。"
+          :"动图文件下载失败：服务器"+(e.httpStatus?"返回 "+e.httpStatus:"没给出可用文件")+"，地址可能已过期，重新贴一次链接再试。");
+      }
     }
     blob=ensureType(blob,"image/gif");
     return {blob:blob, filename:baseName()+".gif",
@@ -1141,8 +1452,10 @@ function pickRecorderMime(){
 async function recordTrimmedVideo(){
   var item=curItem();
   var mime=pickRecorderMime();
-  if(!mime) throw new Error("这个浏览器不支持录制选段。可以保存整段 MP4 后用相册自带剪辑裁剪。");
-  var v=await openVideoForConvert(item.convUrl||item.url,state.kind!=="file");
+  if(!mime) throw stageError("decode","视频解码失败：这个浏览器不支持录制选段。可以保存整段 MP4 后用相册自带剪辑裁剪。");
+  var gotVideo=await getConvertVideo(item);
+  var v=gotVideo.video;
+  applyProbedMeta(item,v);
   var s=gifSettings();
   var w=Math.min(item.width||s.width,1280);
   var h=Math.max(2,Math.round(w*(item.height||s.height)/(item.width||s.width)/2)*2);
@@ -1184,8 +1497,8 @@ async function recordTrimmedVideo(){
 }
 async function recordGifToVideo(){
   var mime=pickRecorderMime();
-  if(!mime) throw new Error("这个浏览器不支持把 GIF 转成视频。");
-  if(!state.gifFrames) throw new Error("这个浏览器读不了 GIF 的帧，无法转 MP4。换 Chrome/Edge 试试，或直接保存 GIF。");
+  if(!mime) throw stageError("decode","视频解码失败：这个浏览器不支持把 GIF 转成视频。");
+  if(!state.gifFrames) throw stageError("decode","视频解码失败：这个浏览器读不了 GIF 的帧，无法转 MP4。换 Chrome/Edge 试试，或直接保存 GIF。");
   var gf=state.gifFrames;
   var canvas=document.createElement("canvas");
   canvas.width=gf.width; canvas.height=gf.height;
@@ -1231,27 +1544,19 @@ async function produceMp4(){
       info:(out.isMp4?"MP4":"WebM")+" 选段已生成 · "+fmtTime(out.len)+" · "+fmtSize(out.blob.size),
       tip:out.isMp4?"选段为设备上重录，画质略低于原片。":"你的浏览器录制格式是 WebM（Chrome 常见）；要 MP4 可用 Safari 打开本页再转。选段为重录，可能无声。"};
   }
-  // 整段原文件
+  // 整段原文件：优先 fetch 原画质，失败逐档降清晰度，
+  // 再不行用解析后预下载的转换档缓存兜底。
   showProgress(5,"正在下载原视频…");
-  var blob;
+  var blob, usedFallback=false;
   if(state.kind==="file"){
     blob=state.file;
   }else{
-    var res=await fetch(item.url);
-    if(!res.ok) throw new Error("下载原视频失败（"+res.status+"）");
-    var totalLen=parseInt(res.headers.get("content-length")||"0",10);
-    if(res.body && res.body.getReader && totalLen>0){
-      var reader=res.body.getReader(), parts=[], got=0;
-      while(true){
-        var step=await reader.read();
-        if(step.done) break;
-        parts.push(step.value); got+=step.value.length;
-        showProgress(got/totalLen*100,"正在下载原视频… "+fmtSize(got)+" / "+fmtSize(totalLen));
-      }
-      blob=new Blob(parts,{type:"video/mp4"});
-    }else{
-      blob=await res.blob();
-    }
+    var gotOrig=await fetchOriginalBlob(item,function(done,total){
+      if(total>0) showProgress(done/total*100,
+        "正在下载原视频… "+fmtSize(done)+" / "+fmtSize(total));
+    });
+    blob=gotOrig.blob;
+    usedFallback=gotOrig.fallback;
   }
   var ext=(state.file && /\.(\w+)$/.exec(state.file.name)) ? RegExp.$1.toLowerCase() : "mp4";
   if(ext==="gif") ext="mp4";
@@ -1259,7 +1564,9 @@ async function produceMp4(){
   blob=ensureType(blob,mime);
   return {blob:blob, filename:baseName()+"."+ext,
     info:"原视频 · "+fmtSize(blob.size)+(state.duration?" · 时长 "+fmtTime(state.duration):""),
-    tip:"这是未压缩的原文件，画质最好。"};
+    tip:usedFallback
+      ?"原画质地址下载失败，已自动换低一档清晰度保存。"
+      :"这是未压缩的原文件，画质最好。"};
 }
 /* ============ 事件绑定 ============ */
 var input=$("linkInput"), pasteBtn=$("pasteBtn");
