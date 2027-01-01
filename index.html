@@ -349,7 +349,7 @@
         <button id="fmtGifBtn" class="fmt-tab on" type="button" role="radio" aria-checked="true">GIF</button>
         <button id="fmtMp4Btn" class="fmt-tab" type="button" role="radio" aria-checked="false">MP4</button>
       </div>
-      <p class="use-hint" data-i18n="useHint">发 X 选 MP4（原画质原大小）；发微信等选 GIF（自动压到 5MB 内）</p>
+      <p class="use-hint" data-i18n="useHint">格式已按类型自动选好（动图 GIF · 视频 MP4），也可手动切换；GIF 会自动压到 5MB 内</p>
     </div>
 
     <div class="opts" id="gifOpts">
@@ -727,7 +727,8 @@ var state={
   duration:0,
   busy:false, parsing:false, lastParsed:"",
   isSample:false, // 示例时小预览格子带「示例」角标
-  format:"gif",         // 'gif' | 'mp4'
+  format:"gif",         // 'gif' | 'mp4'（新媒体按类型自动选，见 applyAutoFormat）
+  formatManual:false,   // 用户手动切过格式后为 true，自动选择不再覆盖
   qualityIdx:0          // MP4 清晰度档位（0=原画质，与 X 一致）
 };
 
@@ -739,6 +740,11 @@ function curItem(){ return state.items[state.current]||null; }
    用户点保存/提取时照常执行。 */
 var MAX_FILE_BYTES=200*1024*1024;
 var MAX_AUDIO_SECONDS=30*60;
+/* 转 GIF 风险阈值（只温馨提示、不禁止）：视频超过约 50 秒或原文件
+   超过约 50MB 时，手动切到 GIF 会在页面上方提醒转 GIF 很慢/可能
+   失败、建议存 MP4。50 秒与后台预转换的跳过线一致。 */
+var GIF_RISK_SECONDS=50;
+var GIF_RISK_BYTES=50*1024*1024;
 function estVariantBytes(v,duration){
   return (v && v.bitrate && duration) ? v.bitrate*duration/8 : 0;
 }
@@ -856,12 +862,19 @@ function schedulePreconvert(delay){
     /* 大文件/长视频不做后台预转换：不在用户没点保存时就自动下载几百 MB。
        这只是省流量省内存，不拦保存——用户点保存时照常下载尝试。 */
     var item=curItem();
-    if(state.format==="gif" && state.duration>50 && !state.fileIsGif) return;
+    if(state.format==="gif" && state.duration>GIF_RISK_SECONDS &&
+       !state.fileIsGif) return;
     if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES &&
        state.format==="gif") return;
-    if(state.format==="mp4" && state.kind==="x" &&
-       estVariantBytes(sortedVariants(item)[state.qualityIdx],item.duration)>
-         MAX_FILE_BYTES) return;
+    /* 视频自动默认 MP4 后更要克制：自动选的 MP4 原文件超过约 50MB
+       不在后台预下载（免得解析完就悄悄下几百 MB），点保存时再下；
+       用户手动选了 MP4 则照旧预下载到 200MB 线。 */
+    if(state.format==="mp4" && state.kind==="x"){
+      var mp4Est=estVariantBytes(
+        sortedVariants(item)[state.qualityIdx],item.duration);
+      if(mp4Est>MAX_FILE_BYTES ||
+         (!state.formatManual && mp4Est>GIF_RISK_BYTES)) return;
+    }
     var sig=saveSig();
     if(cachedPrepared(sig) || preconvertFailedSig===sig) return;
     ensurePrepared(true).then(function(prepared){
@@ -926,10 +939,44 @@ function syncFormatUI(){
   syncExtraActions();
   updateEst();
 }
+/* 默认格式按解析类型自动选：动图（GIF）默认 GIF，视频默认 MP4，
+   避免把几百 MB 的大视频误转成 GIF。只在新媒体打开保存面板、
+   或未手动选过时切换媒体（chips）时自动选；用户一旦手动切换，
+   formatManual 置真，之后切换媒体/探时长都不再覆盖手动选择。
+   重新解析/上传新媒体时 formatManual 复位，再按新类型自动选。 */
+function defaultFormatForItem(item){
+  if(!item) return state.format;
+  if(state.fileIsGif && (state.kind==="file" || state.kind==="direct"))
+    return "gif";
+  return item.type==="gif" ? "gif" : "mp4";
+}
+function applyAutoFormat(){
+  if(state.formatManual) return;
+  state.format=defaultFormatForItem(curItem());
+}
+/* 长/大视频手动切到 GIF 时的温馨提示（只提示不禁止，照常可转）：
+   时长超过约 50 秒或原文件超过约 50MB 就在页面上方 toast 提醒
+   转 GIF 会很慢/可能失败、建议存 MP4。动图本身不提示。 */
+function maybeWarnGifRisk(){
+  var item=curItem();
+  if(!item || item.type!=="video" || state.fileIsGif) return;
+  var duration=item.duration||state.duration||0;
+  var bytes=(state.kind==="file" && state.file) ? state.file.size
+    : estItemBytes(item,"original");
+  if(duration<=GIF_RISK_SECONDS && bytes<=GIF_RISK_BYTES) return;
+  var parts=[];
+  if(duration) parts.push(fmtTime(duration));
+  if(bytes) parts.push(fmtSize(bytes));
+  showToast("warn",T("warmTip"),
+    T("gifRiskTip").replace("{detail}",parts.join(" \u00b7 ")));
+}
 function setFormat(fmt){
+  var changed=state.format!==fmt;
   state.format=fmt;
+  state.formatManual=true; /* 手动选择优先，自动选择不再覆盖 */
   syncFormatUI();
   schedulePreconvert(150);
+  if(changed && fmt==="gif") maybeWarnGifRisk();
 }
 /* 提取音频按钮：只有带声音的视频才显示，动图（无声）不显示；
    分享到 X 预填文案，关注按钮跳作者主页。 */
@@ -1547,6 +1594,8 @@ function showPanel(){
   $("progress").classList.remove("show");
   renderInAppTip();
   state.qualityIdx=0; // 新媒体默认原画质（与 X 一致）
+  state.formatManual=false; // 新媒体重新按类型自动选默认格式
+  applyAutoFormat();
   syncFormatUI();
   renderChips();
   preparePanel();
@@ -1565,6 +1614,7 @@ function renderChips(){
       T(it.type==="gif"?"mediaGif":"mediaVideo")+" "+(i+1);
     b.addEventListener("click",function(){
       state.current=i; state.qualityIdx=0;
+      applyAutoFormat(); /* 未手动选过时按这个媒体的类型自动选 */
       renderChips(); preparePanel(); renderPreview(); syncFormatUI();
       schedulePreconvert(300);
     });
@@ -2040,6 +2090,9 @@ function applyProbedMeta(item,v){
    大文件/长视频跳过后台预下载（省流量），不拦用户点保存。 */
 function startPrefetch(item){
   if(!item || state.kind==="file") return;
+  /* 已自动/手动选 MP4 且时长尺寸已知：不用再预下载转换档，
+     MP4 预下载走原文件；之后切 GIF 时再下转换档，省一份流量。 */
+  if(state.format==="mp4" && item.duration>0 && item.width>0) return;
   if(state.kind==="direct" && state.fileIsGif) return;
   if(item.duration>MAX_AUDIO_SECONDS) return;
   if(estItemBytes(item,"conv")>MAX_FILE_BYTES) return;
@@ -2817,9 +2870,9 @@ var I18N={
  bubble:"贴链接，我帮你存动图。",placeholder:"粘贴 X 帖子链接，自动解析",paste:"粘贴",parse:"解析",
  upload:"上传文件",sample:"试试示例",sampleBadge:"示例",samplePreview:"这就是示例动图，选好格式点保存就能存下来",privacy1:"文件只在你的设备上处理。",privacy2:"X 链接通过 FxTwitter 和 X 媒体服务器加载。",
  howto:"怎么使用鲨鱼动图工坊",fps:"GIF 帧率",width:"GIF 宽度",
- saveAlbum:"保存到相册",downloadFile:"下载文件",albumAgain:"再点一次保存到相册",albumHintGif:"点「保存到相册」后，在弹出面板里选「保存图像」，动图就进相册了。",albumHintMp4:"点「保存到相册」后，在弹出面板里选「保存视频」，视频就进相册了。",dlHintIOS:"「下载文件」会存进「文件」App。",dlHintOther:"「下载文件」会存进「下载」文件夹。",inAppTip:"在 X / 微信里打开保存可能不顺，点右上角用 Safari / 浏览器打开更稳。",shareFallback:"这个浏览器不支持直接存相册，已改为下载文件",shareReady:"已准备好，再点一次「保存到相册」",shareCancelled:"已取消保存",useHint:"发 X 选 MP4（原画质原大小）；发微信等选 GIF（自动压到 5MB 内）",qualityLabel:"清晰度",qualityOriginal:"原画质（与 X 一致）",qualityHd:"高清",qualityStd:"标准",qualitySmooth:"流畅",formatLabel:"保存格式",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
+ saveAlbum:"保存到相册",downloadFile:"下载文件",albumAgain:"再点一次保存到相册",albumHintGif:"点「保存到相册」后，在弹出面板里选「保存图像」，动图就进相册了。",albumHintMp4:"点「保存到相册」后，在弹出面板里选「保存视频」，视频就进相册了。",dlHintIOS:"「下载文件」会存进「文件」App。",dlHintOther:"「下载文件」会存进「下载」文件夹。",inAppTip:"在 X / 微信里打开保存可能不顺，点右上角用 Safari / 浏览器打开更稳。",shareFallback:"这个浏览器不支持直接存相册，已改为下载文件",shareReady:"已准备好，再点一次「保存到相册」",shareCancelled:"已取消保存",useHint:"格式已按类型自动选好（动图 GIF · 视频 MP4），也可手动切换；GIF 会自动压到 5MB 内",qualityLabel:"清晰度",qualityOriginal:"原画质（与 X 一致）",qualityHd:"高清",qualityStd:"标准",qualitySmooth:"流畅",formatLabel:"保存格式",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
  footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
- parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",warmTip:"温馨提示",over200Tip:"温馨提示：这个视频已超过 200MB，可能保存失败或不生效；可以照常保存，建议选低清晰度档。",previewExpand:"点击展开预览",previewCollapse:"点击收起预览",sourceMain:"主帖媒体 · 来自 @{author}",sourceQuote:"引用帖媒体 · 来自 @{author}",sourceMainUnknown:"主帖媒体",sourceQuoteUnknown:"引用帖媒体 · 来自被引用帖子",sourceMixed:"主帖 @{main} + 引用帖媒体（来自 @{quote}）",sourceMixedUnknown:"主帖 @{main} + 引用帖媒体",chipMain:"主帖",chipQuote:"引用帖",mediaGif:"动图（GIF）",mediaVideo:"视频",durationLabel:"时长 {t}",mediaCount:"共 {n} 个媒体，点下方切换",mediaCountShort:"{n} 个媒体",directFile:"直链文件",directGif:"动图直链",directVideo:"视频直链",
+ parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",warmTip:"温馨提示",over200Tip:"温馨提示：这个视频已超过 200MB，可能保存失败或不生效；可以照常保存，建议选低清晰度档。",gifRiskTip:"{detail}，转 GIF 会很慢、也可能失败；可以照常尝试，建议存 MP4。",previewExpand:"点击展开预览",previewCollapse:"点击收起预览",sourceMain:"主帖媒体 · 来自 @{author}",sourceQuote:"引用帖媒体 · 来自 @{author}",sourceMainUnknown:"主帖媒体",sourceQuoteUnknown:"引用帖媒体 · 来自被引用帖子",sourceMixed:"主帖 @{main} + 引用帖媒体（来自 @{quote}）",sourceMixedUnknown:"主帖 @{main} + 引用帖媒体",chipMain:"主帖",chipQuote:"引用帖",mediaGif:"动图（GIF）",mediaVideo:"视频",durationLabel:"时长 {t}",mediaCount:"共 {n} 个媒体，点下方切换",mediaCountShort:"{n} 个媒体",directFile:"直链文件",directGif:"动图直链",directVideo:"视频直链",
  fpsOpts:["8 fps · 文件最小","12 fps · 均衡（推荐）","15 fps · 更顺滑","20 fps · 最顺滑"],
  widthOpts:["320px · 小体积","480px · 均衡（推荐）","640px · 更清晰","原始宽度（上限 720）"],
  faq1q:"怎么保存会动的 GIF？",faq1a:"把 X 帖子链接粘贴到上面的输入框，解析成功后选 GIF，点「保存到相册」，在弹出面板里选「保存图像」就进相册了；也可以点「下载文件」存成文件。X 上的动图其实是 MP4 视频（只有几百 KB），这里会在你的设备上逐帧转成真正的 .gif 文件，逐帧存图体积会大很多，所以默认档会自动降帧率/宽度/颜色数，把成品压到 5MB 以内（X、微信的常见上限），保存区会显示实际大小。微信、微博、论坛里都能直接动。手动选了高帧率或大宽度则按你的选择生成，超 5MB 会提醒。",
@@ -2833,9 +2886,9 @@ var I18N={
  bubble:"貼連結，我幫你存動圖。",placeholder:"貼上 X 貼文連結，自動解析",paste:"貼上",parse:"解析",
  upload:"上傳檔案",sample:"試試範例",sampleBadge:"範例",samplePreview:"這就是範例動圖，選好格式點儲存就能存下來",privacy1:"檔案只在你的裝置上處理。",privacy2:"X 連結透過 FxTwitter 和 X 媒體伺服器載入。",
  howto:"怎麼使用鯊魚動圖工坊",fps:"GIF 幀率",width:"GIF 寬度",
- saveAlbum:"儲存到相簿",downloadFile:"下載檔案",albumAgain:"再點一次儲存到相簿",albumHintGif:"點「儲存到相簿」後，在跳出面板裡選「儲存影像」，動圖就進相簿了。",albumHintMp4:"點「儲存到相簿」後，在跳出面板裡選「儲存影片」，影片就進相簿了。",dlHintIOS:"「下載檔案」會存進「檔案」App。",dlHintOther:"「下載檔案」會存進「下載」資料夾。",inAppTip:"在 X / 微信裡開啟儲存可能不順，點右上角用 Safari / 瀏覽器開啟更穩。",shareFallback:"這個瀏覽器不支援直接存相簿，已改為下載檔案",shareReady:"已準備好，再點一次「儲存到相簿」",shareCancelled:"已取消儲存",useHint:"發 X 選 MP4（原畫質原大小）；發微信等選 GIF（自動壓到 5MB 內）",qualityLabel:"清晰度",qualityOriginal:"原畫質（與 X 一致）",qualityHd:"高清",qualityStd:"標準",qualitySmooth:"流暢",formatLabel:"儲存格式",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
+ saveAlbum:"儲存到相簿",downloadFile:"下載檔案",albumAgain:"再點一次儲存到相簿",albumHintGif:"點「儲存到相簿」後，在跳出面板裡選「儲存影像」，動圖就進相簿了。",albumHintMp4:"點「儲存到相簿」後，在跳出面板裡選「儲存影片」，影片就進相簿了。",dlHintIOS:"「下載檔案」會存進「檔案」App。",dlHintOther:"「下載檔案」會存進「下載」資料夾。",inAppTip:"在 X / 微信裡開啟儲存可能不順，點右上角用 Safari / 瀏覽器開啟更穩。",shareFallback:"這個瀏覽器不支援直接存相簿，已改為下載檔案",shareReady:"已準備好，再點一次「儲存到相簿」",shareCancelled:"已取消儲存",useHint:"格式已按類型自動選好（動圖 GIF · 影片 MP4），也可手動切換；GIF 會自動壓到 5MB 內",qualityLabel:"清晰度",qualityOriginal:"原畫質（與 X 一致）",qualityHd:"高清",qualityStd:"標準",qualitySmooth:"流暢",formatLabel:"儲存格式",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
  footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
- parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",warmTip:"溫馨提示",over200Tip:"溫馨提示：這個影片已超過 200MB，可能儲存失敗或不生效；可以照常儲存，建議選低清晰度檔。",previewExpand:"點擊展開預覽",previewCollapse:"點擊收起預覽",sourceMain:"主貼文媒體 · 來自 @{author}",sourceQuote:"引用貼文媒體 · 來自 @{author}",sourceMainUnknown:"主貼文媒體",sourceQuoteUnknown:"引用貼文媒體 · 來自被引用貼文",sourceMixed:"主貼文 @{main} + 引用貼文媒體（來自 @{quote}）",sourceMixedUnknown:"主貼文 @{main} + 引用貼文媒體",chipMain:"主貼文",chipQuote:"引用貼文",mediaGif:"動圖（GIF）",mediaVideo:"影片",durationLabel:"時長 {t}",mediaCount:"共 {n} 個媒體，點下方切換",mediaCountShort:"{n} 個媒體",directFile:"直連結檔案",directGif:"動圖直連結",directVideo:"影片直連結",
+ parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",warmTip:"溫馨提示",over200Tip:"溫馨提示：這個影片已超過 200MB，可能儲存失敗或不生效；可以照常儲存，建議選低清晰度檔。",gifRiskTip:"{detail}，轉 GIF 會很慢、也可能失敗；可以照常嘗試，建議存 MP4。",previewExpand:"點擊展開預覽",previewCollapse:"點擊收起預覽",sourceMain:"主貼文媒體 · 來自 @{author}",sourceQuote:"引用貼文媒體 · 來自 @{author}",sourceMainUnknown:"主貼文媒體",sourceQuoteUnknown:"引用貼文媒體 · 來自被引用貼文",sourceMixed:"主貼文 @{main} + 引用貼文媒體（來自 @{quote}）",sourceMixedUnknown:"主貼文 @{main} + 引用貼文媒體",chipMain:"主貼文",chipQuote:"引用貼文",mediaGif:"動圖（GIF）",mediaVideo:"影片",durationLabel:"時長 {t}",mediaCount:"共 {n} 個媒體，點下方切換",mediaCountShort:"{n} 個媒體",directFile:"直連結檔案",directGif:"動圖直連結",directVideo:"影片直連結",
  fpsOpts:["8 fps · 檔案最小","12 fps · 均衡（推薦）","15 fps · 更順暢","20 fps · 最順暢"],
  widthOpts:["320px · 小體積","480px · 均衡（推薦）","640px · 更清晰","原始寬度（上限 720）"],
  faq1q:"怎麼儲存會動的 GIF？",faq1a:"把 X 貼文連結貼到上方輸入框，解析成功後選 GIF，點「儲存到相簿」，在跳出面板裡選「儲存影像」就進相簿了；也可以點「下載檔案」存成檔案。X 上的動圖其實是 MP4 影片，這裡會在你的裝置上逐幀轉成真正的 .gif 檔案。幀率和寬度可以調：檔案太大就降到 8 fps 或 320px。",
@@ -2849,9 +2902,9 @@ var I18N={
  bubble:"Paste a link — I'll save the GIF for you.",placeholder:"Paste an X post link to auto-detect",paste:"Paste",parse:"Parse",
  upload:"Upload file",sample:"Try a sample",sampleBadge:"Sample",samplePreview:"This is the sample GIF — pick a format below and save it",privacy1:"Your files stay on your device.",privacy2:"X links load via FxTwitter and X's media servers.",
  howto:"How to use Shark GIF Studio",fps:"GIF frame rate",width:"GIF width",
- saveAlbum:"Save to Photos",downloadFile:"Download file",albumAgain:"Tap again to save to Photos",albumHintGif:"After tapping Save to Photos, choose “Save Image” in the panel that pops up.",albumHintMp4:"After tapping Save to Photos, choose “Save Video” in the panel that pops up.",dlHintIOS:"“Download file” saves into the Files app.",dlHintOther:"“Download file” saves into your Downloads folder.",inAppTip:"Saving can be flaky inside X / WeChat — open this page in Safari / your browser from the top-right menu for a smoother save.",shareFallback:"This browser can't save straight to Photos, so the file was downloaded instead",shareReady:"Ready — tap Save to Photos once more",shareCancelled:"Save cancelled",useHint:"Posting to X? Choose MP4 (original quality & size). WeChat etc.? Choose GIF (auto-compressed under 5MB).",qualityLabel:"Quality",qualityOriginal:"Original (same as X)",qualityHd:"HD",qualityStd:"Standard",qualitySmooth:"Smooth",formatLabel:"Format",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
+ saveAlbum:"Save to Photos",downloadFile:"Download file",albumAgain:"Tap again to save to Photos",albumHintGif:"After tapping Save to Photos, choose “Save Image” in the panel that pops up.",albumHintMp4:"After tapping Save to Photos, choose “Save Video” in the panel that pops up.",dlHintIOS:"“Download file” saves into the Files app.",dlHintOther:"“Download file” saves into your Downloads folder.",inAppTip:"Saving can be flaky inside X / WeChat — open this page in Safari / your browser from the top-right menu for a smoother save.",shareFallback:"This browser can't save straight to Photos, so the file was downloaded instead",shareReady:"Ready — tap Save to Photos once more",shareCancelled:"Save cancelled",useHint:"Format auto-picked by type (GIF for GIFs · MP4 for videos) — switch anytime. GIFs auto-compress under 5MB.",qualityLabel:"Quality",qualityOriginal:"Original (same as X)",qualityHd:"HD",qualityStd:"Standard",qualitySmooth:"Smooth",formatLabel:"Format",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
  footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
- parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",warmTip:"Heads up",over200Tip:"Heads up: this video is over 200MB, so saving may fail or not take effect. You can still save it as usual — a lower quality setting is recommended.",previewExpand:"Tap to expand preview",previewCollapse:"Tap to collapse preview",sourceMain:"Main post media · from @{author}",sourceQuote:"Quoted post media · from @{author}",sourceMainUnknown:"Main post media",sourceQuoteUnknown:"Quoted post media · from the quoted post",sourceMixed:"Main post @{main} + quoted post media (from @{quote})",sourceMixedUnknown:"Main post @{main} + quoted post media",chipMain:"Main post",chipQuote:"Quoted post",mediaGif:"GIF",mediaVideo:"Video",durationLabel:"Duration {t}",mediaCount:"{n} media items — tap below to switch",mediaCountShort:"{n} media items",directFile:"Direct link file",directGif:"Direct GIF link",directVideo:"Direct video link",
+ parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",warmTip:"Heads up",over200Tip:"Heads up: this video is over 200MB, so saving may fail or not take effect. You can still save it as usual — a lower quality setting is recommended.",gifRiskTip:"{detail} — converting to GIF will be slow and may fail. You can still try, but saving as MP4 is recommended.",previewExpand:"Tap to expand preview",previewCollapse:"Tap to collapse preview",sourceMain:"Main post media · from @{author}",sourceQuote:"Quoted post media · from @{author}",sourceMainUnknown:"Main post media",sourceQuoteUnknown:"Quoted post media · from the quoted post",sourceMixed:"Main post @{main} + quoted post media (from @{quote})",sourceMixedUnknown:"Main post @{main} + quoted post media",chipMain:"Main post",chipQuote:"Quoted post",mediaGif:"GIF",mediaVideo:"Video",durationLabel:"Duration {t}",mediaCount:"{n} media items — tap below to switch",mediaCountShort:"{n} media items",directFile:"Direct link file",directGif:"Direct GIF link",directVideo:"Direct video link",
  fpsOpts:["8 fps · smallest file","12 fps · balanced (recommended)","15 fps · smoother","20 fps · smoothest"],
  widthOpts:["320px · small","480px · balanced (recommended)","640px · sharper","Original width (max 720)"],
  faq1q:"How do I save an animated GIF?",faq1a:"Paste the X post link into the box above, wait for the success check, choose GIF, then tap Save to Photos and pick “Save Image” in the panel — or tap Download file instead. GIFs on X are really MP4 videos; this converts them frame by frame into a true .gif file on your device. Adjust frame rate and width if the file is too big — try 8 fps or 320px.",
@@ -2865,9 +2918,9 @@ var I18N={
  bubble:"リンクを貼って。GIFを保存するよ。",placeholder:"Xの投稿リンクを貼ると自動解析",paste:"貼り付け",parse:"解析",
  upload:"ファイルをアップロード",sample:"サンプルを試す",sampleBadge:"サンプル",samplePreview:"これがサンプルGIFです。下で形式を選んで保存できます",privacy1:"ファイルはあなたの端末上でのみ処理されます。",privacy2:"XのリンクはFxTwitterとXのメディアサーバーから読み込まれます。",
  howto:"サメGIF工房の使い方",fps:"GIFフレームレート",width:"GIFの幅",
- saveAlbum:"写真に保存",downloadFile:"ファイルをダウンロード",albumAgain:"もう一度タップして写真に保存",albumHintGif:"「写真に保存」をタップしたら、表示されるパネルで「画像を保存」を選んでください。",albumHintMp4:"「写真に保存」をタップしたら、表示されるパネルで「ビデオを保存」を選んでください。",dlHintIOS:"「ファイルをダウンロード」は「ファイル」アプリに保存されます。",dlHintOther:"「ファイルをダウンロード」は「ダウンロード」フォルダに保存されます。",inAppTip:"X / WeChat内では保存がうまくいかない場合があります。右上のメニューからSafari / ブラウザで開くと確実です。",shareFallback:"このブラウザは写真への直接保存に対応していないため、ファイルをダウンロードしました",shareReady:"準備できました。もう一度「写真に保存」をタップしてください",shareCancelled:"保存をキャンセルしました",useHint:"Xに投稿するならMP4（元の画質・サイズ）、WeChatなどならGIF（自動で5MB以内に圧縮）",qualityLabel:"画質",qualityOriginal:"オリジナル（Xと同じ）",qualityHd:"高画質",qualityStd:"標準",qualitySmooth:"軽量",formatLabel:"保存形式",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
+ saveAlbum:"写真に保存",downloadFile:"ファイルをダウンロード",albumAgain:"もう一度タップして写真に保存",albumHintGif:"「写真に保存」をタップしたら、表示されるパネルで「画像を保存」を選んでください。",albumHintMp4:"「写真に保存」をタップしたら、表示されるパネルで「ビデオを保存」を選んでください。",dlHintIOS:"「ファイルをダウンロード」は「ファイル」アプリに保存されます。",dlHintOther:"「ファイルをダウンロード」は「ダウンロード」フォルダに保存されます。",inAppTip:"X / WeChat内では保存がうまくいかない場合があります。右上のメニューからSafari / ブラウザで開くと確実です。",shareFallback:"このブラウザは写真への直接保存に対応していないため、ファイルをダウンロードしました",shareReady:"準備できました。もう一度「写真に保存」をタップしてください",shareCancelled:"保存をキャンセルしました",useHint:"形式は種類に合わせて自動選択済み（GIFはGIF・動画はMP4）。手動切替もできます。GIFは自動で5MB以内に圧縮",qualityLabel:"画質",qualityOriginal:"オリジナル（Xと同じ）",qualityHd:"高画質",qualityStd:"標準",qualitySmooth:"軽量",formatLabel:"保存形式",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
  footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
- parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",warmTip:"お知らせ",over200Tip:"お知らせ：この動画は200MBを超えているため、保存に失敗したり反映されなかったりする場合があります。そのまま保存できますが、低画質設定がおすすめです。",previewExpand:"タップしてプレビューを拡大",previewCollapse:"タップしてプレビューを閉じる",sourceMain:"元の投稿のメディア · @{author} より",sourceQuote:"引用投稿のメディア · @{author} より",sourceMainUnknown:"元の投稿のメディア",sourceQuoteUnknown:"引用投稿のメディア · 引用元の投稿より",sourceMixed:"元の投稿 @{main} + 引用投稿のメディア（@{quote} より）",sourceMixedUnknown:"元の投稿 @{main} + 引用投稿のメディア",chipMain:"元の投稿",chipQuote:"引用投稿",mediaGif:"GIF",mediaVideo:"動画",durationLabel:"長さ {t}",mediaCount:"メディア {n} 件 — 下をタップして切替",mediaCountShort:"メディア {n} 件",directFile:"直リンクファイル",directGif:"GIF直リンク",directVideo:"動画直リンク",
+ parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",warmTip:"お知らせ",over200Tip:"お知らせ：この動画は200MBを超えているため、保存に失敗したり反映されなかったりする場合があります。そのまま保存できますが、低画質設定がおすすめです。",gifRiskTip:"{detail} — GIFへの変換は時間がかかり、失敗することもあります。そのまま試せますが、MP4での保存がおすすめです。",previewExpand:"タップしてプレビューを拡大",previewCollapse:"タップしてプレビューを閉じる",sourceMain:"元の投稿のメディア · @{author} より",sourceQuote:"引用投稿のメディア · @{author} より",sourceMainUnknown:"元の投稿のメディア",sourceQuoteUnknown:"引用投稿のメディア · 引用元の投稿より",sourceMixed:"元の投稿 @{main} + 引用投稿のメディア（@{quote} より）",sourceMixedUnknown:"元の投稿 @{main} + 引用投稿のメディア",chipMain:"元の投稿",chipQuote:"引用投稿",mediaGif:"GIF",mediaVideo:"動画",durationLabel:"長さ {t}",mediaCount:"メディア {n} 件 — 下をタップして切替",mediaCountShort:"メディア {n} 件",directFile:"直リンクファイル",directGif:"GIF直リンク",directVideo:"動画直リンク",
  fpsOpts:["8 fps · 最小サイズ","12 fps · バランス（おすすめ）","15 fps · なめらか","20 fps · 最もなめらか"],
  widthOpts:["320px · 小さい","480px · バランス（おすすめ）","640px · 高画質","元の幅（最大720）"],
  faq1q:"動くGIFを保存するには？",faq1a:"Xの投稿リンクを上の入力欄に貼り、解析成功のチェックが出たらGIFを選び、「写真に保存」をタップしてパネルで「画像を保存」を選んでください。「ファイルをダウンロード」でも保存できます。XのGIFは実際はMP4動画で、ここでは端末上で1フレームずつ本物の.gifに変換します。ファイルが大きい場合は8 fpsや320pxに下げてください。",
@@ -2881,9 +2934,9 @@ var I18N={
  bubble:"링크를 붙여넣어 봐. GIF를 저장해 줄게.",placeholder:"X 게시물 링크를 붙여넣으면 자동 분석",paste:"붙여넣기",parse:"분석",
  upload:"파일 업로드",sample:"샘플 시도",sampleBadge:"샘플",samplePreview:"이게 샘플 GIF예요. 아래에서 형식을 골라 저장하세요",privacy1:"파일은 사용자의 기기에서만 처리됩니다.",privacy2:"X 링크는 FxTwitter와 X 미디어 서버에서 불러옵니다.",
  howto:"상어 GIF 공방 사용법",fps:"GIF 프레임률",width:"GIF 너비",
- saveAlbum:"사진에 저장",downloadFile:"파일 다운로드",albumAgain:"사진에 저장하려면 한 번 더 누르세요",albumHintGif:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '이미지 저장'을 선택하세요.",albumHintMp4:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '비디오 저장'을 선택하세요.",dlHintIOS:"'파일 다운로드'는 파일 앱에 저장됩니다.",dlHintOther:"'파일 다운로드'는 '다운로드' 폴더에 저장됩니다.",inAppTip:"X / 위챗 안에서는 저장이 원활하지 않을 수 있습니다. 오른쪽 위 메뉴에서 Safari / 브라우저로 열면 더 안정적입니다.",shareFallback:"이 브라우저는 사진에 바로 저장할 수 없어 파일로 다운로드했습니다",shareReady:"준비됐습니다. '사진에 저장'을 한 번 더 눌러주세요",shareCancelled:"저장을 취소했습니다",useHint:"X에 올릴 땐 MP4(원본 화질·크기), 위챗 등에는 GIF(자동으로 5MB 이내로 압축)",qualityLabel:"화질",qualityOriginal:"원본 화질(X와 동일)",qualityHd:"고화질",qualityStd:"표준",qualitySmooth:"저용량",formatLabel:"저장 형식",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
+ saveAlbum:"사진에 저장",downloadFile:"파일 다운로드",albumAgain:"사진에 저장하려면 한 번 더 누르세요",albumHintGif:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '이미지 저장'을 선택하세요.",albumHintMp4:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '비디오 저장'을 선택하세요.",dlHintIOS:"'파일 다운로드'는 파일 앱에 저장됩니다.",dlHintOther:"'파일 다운로드'는 '다운로드' 폴더에 저장됩니다.",inAppTip:"X / 위챗 안에서는 저장이 원활하지 않을 수 있습니다. 오른쪽 위 메뉴에서 Safari / 브라우저로 열면 더 안정적입니다.",shareFallback:"이 브라우저는 사진에 바로 저장할 수 없어 파일로 다운로드했습니다",shareReady:"준비됐습니다. '사진에 저장'을 한 번 더 눌러주세요",shareCancelled:"저장을 취소했습니다",useHint:"형식은 종류에 맞춰 자동 선택됐어요(GIF는 GIF · 동영상은 MP4). 직접 바꿀 수도 있고, GIF는 자동으로 5MB 이내로 압축돼요",qualityLabel:"화질",qualityOriginal:"원본 화질(X와 동일)",qualityHd:"고화질",qualityStd:"표준",qualitySmooth:"저용량",formatLabel:"저장 형식",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
  footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
- parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",warmTip:"안내",over200Tip:"안내: 이 동영상은 200MB를 넘어 저장에 실패하거나 적용되지 않을 수 있습니다. 그대로 저장할 수 있으며, 낮은 화질 설정을 권장합니다.",previewExpand:"눌러서 미리보기 확대",previewCollapse:"눌러서 미리보기 접기",sourceMain:"원본 게시물 미디어 · @{author} 님",sourceQuote:"인용 게시물 미디어 · @{author} 님",sourceMainUnknown:"원본 게시물 미디어",sourceQuoteUnknown:"인용 게시물 미디어 · 인용된 게시물에서",sourceMixed:"원본 게시물 @{main} + 인용 게시물 미디어(@{quote} 님)",sourceMixedUnknown:"원본 게시물 @{main} + 인용 게시물 미디어",chipMain:"원본 게시물",chipQuote:"인용 게시물",mediaGif:"GIF",mediaVideo:"동영상",durationLabel:"길이 {t}",mediaCount:"미디어 {n}개 — 아래를 눌러 전환",mediaCountShort:"미디어 {n}개",directFile:"직접 링크 파일",directGif:"GIF 직접 링크",directVideo:"동영상 직접 링크",
+ parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",warmTip:"안내",over200Tip:"안내: 이 동영상은 200MB를 넘어 저장에 실패하거나 적용되지 않을 수 있습니다. 그대로 저장할 수 있으며, 낮은 화질 설정을 권장합니다.",gifRiskTip:"{detail} — GIF로 변환하면 오래 걸리고 실패할 수도 있어요. 그대로 시도할 수 있지만 MP4로 저장하는 걸 권장해요.",previewExpand:"눌러서 미리보기 확대",previewCollapse:"눌러서 미리보기 접기",sourceMain:"원본 게시물 미디어 · @{author} 님",sourceQuote:"인용 게시물 미디어 · @{author} 님",sourceMainUnknown:"원본 게시물 미디어",sourceQuoteUnknown:"인용 게시물 미디어 · 인용된 게시물에서",sourceMixed:"원본 게시물 @{main} + 인용 게시물 미디어(@{quote} 님)",sourceMixedUnknown:"원본 게시물 @{main} + 인용 게시물 미디어",chipMain:"원본 게시물",chipQuote:"인용 게시물",mediaGif:"GIF",mediaVideo:"동영상",durationLabel:"길이 {t}",mediaCount:"미디어 {n}개 — 아래를 눌러 전환",mediaCountShort:"미디어 {n}개",directFile:"직접 링크 파일",directGif:"GIF 직접 링크",directVideo:"동영상 직접 링크",
  fpsOpts:["8 fps · 가장 작은 파일","12 fps · 균형(추천)","15 fps · 더 부드럽게","20 fps · 가장 부드럽게"],
  widthOpts:["320px · 작은 용량","480px · 균형(추천)","640px · 더 선명하게","원본 너비(최대 720)"],
  faq1q:"움직이는 GIF를 어떻게 저장하나요?",faq1a:"X 게시물 링크를 위 입력란에 붙여넣고 분석 성공 표시가 나오면 GIF를 선택한 뒤 '사진에 저장'을 눌러 패널에서 '이미지 저장'을 선택하세요. '파일 다운로드'로 저장할 수도 있습니다. X의 GIF는 실제로 MP4 동영상이며, 여기서 기기에서 프레임 단위로 진짜 .gif 파일로 변환합니다. 파일이 크면 8 fps나 320px로 낮추세요.",
