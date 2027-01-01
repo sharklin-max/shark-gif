@@ -121,6 +121,8 @@
   .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));z-index:90;width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:flex-start;gap:11px;border:2.5px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:13px 16px;background:var(--green);color:var(--ink);opacity:0;pointer-events:none;transform:translate(-50%,-16px);transition:opacity .18s ease,transform .18s ease}
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .toast.error{background:#ffd7d7}
+  .toast.warn{background:var(--yellow)}
+  .toast.warn .toast-icon{color:#9a6a00}
   .toast-icon{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;line-height:1;color:var(--green-deep)}
   .toast.error .toast-icon{color:var(--danger)}
   .toast-text{min-width:0}
@@ -406,7 +408,7 @@
     </details>
     <details>
       <summary><span data-i18n="faq5q">引用帖、分享文本和提取音频怎么用？</span></summary>
-      <p data-i18n="faq5a">动图/视频在被引用的帖子里也能解析出来保存；把带文字的分享内容或 t.co 短链整段粘贴进来也能识别。解析到带声音的视频时，保存区下方会出现「提取音频 MP3」，点一下就能把 BGM / 背景音存到本地；动图没有声音，不显示这个按钮。视频超过约 30 分钟或文件过大时会在页面上方提醒，避免手机卡住。</p>
+      <p data-i18n="faq5a">动图/视频在被引用的帖子里也能解析出来保存；把带文字的分享内容或 t.co 短链整段粘贴进来也能识别。解析到带声音的视频时，保存区下方会出现「提取音频 MP3」，点一下就能把 BGM / 背景音存到本地；动图没有声音，不显示这个按钮。视频超过约 30 分钟或文件超过约 200MB 时会在页面上方温馨提示可能保存/提取失败，但不会拦下，你可以照常尝试，建议选低清晰度档。</p>
     </details>
   </section>
 
@@ -564,15 +566,21 @@ function hideSamplePreviewAfterSave(){
   samplePreviewTimer=setTimeout(hideSamplePreviewNow,320);
 }
 var toastTimer=null;
-/* 所有成功/失败/超限 toast 统一弹在页面上方，停留约 5 秒消失 */
+/* 所有成功/失败/温馨提示 toast 统一弹在页面上方，停留约 5 秒消失 */
 function showToast(type,title,sub){
   var el=$("toast");
-  el.className="toast show"+(type==="error"?" error":"");
-  $("toastIcon").textContent=type==="error"?"\u2715":"\u2713";
+  var cls=type==="error"?" error":type==="warn"?" warn":"";
+  el.className="toast show"+cls;
+  $("toastIcon").textContent=type==="error"?"\u2715":type==="warn"?"!":"\u2713";
   $("toastTitle").textContent=title;
   $("toastSub").textContent=sub||"";
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(function(){ el.className="toast"+(type==="error"?" error":""); },5000);
+  toastTimer=setTimeout(function(){ el.className="toast"+cls; },5000);
+}
+/* 温馨提示（不是禁止）：文件超过约 200MB / 音频超过约 30 分钟时只提醒
+   可能保存失败或不生效，解析、保存、提取都照常允许用户尝试。 */
+function warmTipToast(detail){
+  showToast("warn",T("warmTip"),detail);
 }
 function overLimitToast(detail){
   showToast("error",T("overLimit"),detail);
@@ -626,8 +634,11 @@ var state={
 };
 
 function curItem(){ return state.items[state.current]||null; }
-/* 超限保护：文件过大（约 200MB）/ 音频过长（约 30 分钟）提前在页面上方
-   toast 提醒并拦下，避免手机浏览器卡死。 */
+/* 温馨提示阈值（不是硬限制）：文件超过约 200MB / 音频超过约 30 分钟时
+   只在页面上方 toast 提醒可能保存失败或不生效，建议选低清晰度档；
+   解析、保存、转 GIF、提取音频都照常允许尝试，绝不拦下。
+   这两个值另外只用于跳过后台预下载/预转换（不替用户自动下载大文件），
+   用户点保存/提取时照常执行。 */
 var MAX_FILE_BYTES=200*1024*1024;
 var MAX_AUDIO_SECONDS=30*60;
 function estVariantBytes(v,duration){
@@ -744,8 +755,8 @@ function schedulePreconvert(delay){
   preconvertTimer=setTimeout(function(){
     if(!curItem() || state.parsing) return;
     if(!$("panel").classList.contains("show")) return;
-    /* 超限不预转换：长视频转 GIF 注定超帧数、原文件过大时都不在后台白下载，
-       用户点保存时会得到页面上方的超限提醒并可改选低档 */
+    /* 大文件/长视频不做后台预转换：不在用户没点保存时就自动下载几百 MB。
+       这只是省流量省内存，不拦保存——用户点保存时照常下载尝试。 */
     var item=curItem();
     if(state.format==="gif" && state.duration>50 && !state.fileIsGif) return;
     if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES &&
@@ -1353,18 +1364,20 @@ async function parseLink(raw,isSample){
         : (onlyQuote?"引用帖的":"")+(first.type==="gif"?"动图":"视频"))+
       (first.duration?" · 时长 "+fmtTime(first.duration):""));
     showPanel();
-    /* 超限提前提示：原画质文件过大时先在页面上方提醒，
-       面板照常可用，建议改选低清晰度 / GIF / 提取音频 */
+    /* 温馨提示（不禁止）：原文件超过约 200MB / 时长超过约 30 分钟时
+       在页面上方提醒可能保存失败或不生效，面板和保存都照常可用，
+       建议选低清晰度档。两条都中就合并成一条提示。 */
     var estBytes=Math.max.apply(null,result.items.map(function(it){
       return estItemBytes(it,"original");
     }).concat([0]));
-    if(estBytes>MAX_FILE_BYTES){
-      overLimitToast("这个视频原文件约 "+fmtSize(estBytes)+
-        "，超过约 200MB，保存原画质可能让手机卡住。建议选「流畅」档保存，或转 GIF / 提取音频。");
-    }else if(first.type==="video" && first.duration>MAX_AUDIO_SECONDS){
-      overLimitToast("这个视频时长 "+fmtTime(first.duration)+
-        "，超过约 30 分钟，不能提取音频；保存 MP4 时建议选低清晰度档。");
-    }
+    var warmTips=[];
+    if(estBytes>MAX_FILE_BYTES)
+      warmTips.push("这个视频原文件约 "+fmtSize(estBytes)+
+        "，已超过 200MB，可能保存失败或不生效；可以照常保存，建议选低清晰度档。");
+    if(first.type==="video" && first.duration>MAX_AUDIO_SECONDS)
+      warmTips.push("这个视频时长 "+fmtTime(first.duration)+
+        "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试，保存 MP4 时建议选低清晰度档。");
+    if(warmTips.length) warmTipToast(warmTips.join("\n"));
   }catch(e){
     parseFail(e.message||"解析接口连不上，稍后再试。");
   }finally{
@@ -1426,8 +1439,8 @@ async function loadFile(file){
   setParseState("success","parseSuccess",file.name);
   showPanel();
   if(file.size>MAX_FILE_BYTES){
-    overLimitToast("这个文件约 "+fmtSize(file.size)+
-      "，超过约 200MB，转 GIF / 提取音频可能让手机卡住，已拦下转换；原文件下载不受影响。");
+    warmTipToast("这个文件约 "+fmtSize(file.size)+
+      "，已超过 200MB，转 GIF / 提取音频可能失败或不生效；可以照常尝试，原文件下载不受影响。");
   }
 }
 
@@ -1676,7 +1689,15 @@ function candidateUrls(item,purpose){
 }
 async function fetchBlobFromUrl(url,onProgress){
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
-  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },60000):null;
+  /* 停滞超时而不是总时长超时：60 秒没有任何进展才放弃。
+     大文件（比如 400MB）只要还在下载，就不会被中途掐断。 */
+  var timer=null;
+  function armTimer(){
+    if(!ctrl) return;
+    clearTimeout(timer);
+    timer=setTimeout(function(){ ctrl.abort(); },60000);
+  }
+  armTimer();
   try{
     var res;
     try{
@@ -1692,13 +1713,9 @@ async function fetchBlobFromUrl(url,onProgress){
       herr.httpStatus=res.status; throw herr;
     }
     var totalLen=parseInt(res.headers.get("content-length")||"0",10);
-    /* 超限保护：单文件超过约 200MB 直接拦下（上层会自动改试低清晰度档），
-       避免把大文件整个读进手机内存卡死浏览器 */
-    if(totalLen>MAX_FILE_BYTES){
-      try{ if(res.body) res.body.cancel(); }catch(e){}
-      var oerr=new Error("文件约 "+fmtSize(totalLen)+"，超过约 200MB");
-      oerr.overLimit=true; throw oerr;
-    }
+    /* 不设文件大小硬限制：超过约 200MB 也照常下载保存，
+       解析时已在页面上方温馨提示可能失败、建议选低清晰度档。 */
+    armTimer();
     var blob;
     if(res.body && res.body.getReader){
       var reader=res.body.getReader(), parts=[], got=0;
@@ -1706,11 +1723,7 @@ async function fetchBlobFromUrl(url,onProgress){
         var step=await reader.read();
         if(step.done) break;
         parts.push(step.value); got+=step.value.length;
-        if(got>MAX_FILE_BYTES){
-          try{ reader.cancel(); }catch(e){}
-          var serr=new Error("文件超过约 200MB");
-          serr.overLimit=true; throw serr;
-        }
+        armTimer(); /* 还在下载就续命，大文件不按总时长掐断 */
         if(onProgress) onProgress(got,totalLen);
       }
       blob=new Blob(parts,{type:res.headers.get("content-type")||"video/mp4"});
@@ -1745,7 +1758,6 @@ function vxAltUrls(item){
 }
 async function downloadMediaBlob(item,purpose,onProgress){
   var tried=[], lastNetwork=false, lastStatus=0, triedVx=false;
-  var sawOverLimit=false;
   async function attempt(url){
     if(!url || tried.indexOf(url)>=0) return null;
     tried.push(url);
@@ -1755,7 +1767,6 @@ async function downloadMediaBlob(item,purpose,onProgress){
     }catch(e){
       if(e.network) lastNetwork=true;
       if(e.httpStatus) lastStatus=e.httpStatus;
-      if(e.overLimit) sawOverLimit=true;
       return null;
     }
   }
@@ -1773,11 +1784,6 @@ async function downloadMediaBlob(item,purpose,onProgress){
   var host=state.kind==="x"?"X 媒体服务器":"视频文件所在的服务器";
   var triedNote="（已试 "+tried.length+" 个地址"+
     (triedVx?"，含 VxTwitter 地址":"")+"）";
-  if(sawOverLimit && !lastNetwork && !lastStatus){
-    throw overLimitError(
-      "这个视频文件超过约 200MB，已拦下下载避免手机卡住。"+
-      "换一条短一点的帖子，或在 X 里先确认时长再试。");
-  }
   if(lastNetwork){
     throw stageError("download",
       "视频文件下载失败：当前网络连不上 "+host+"，换个网络或开代理再试"+triedNote+"。");
@@ -1880,7 +1886,8 @@ function applyProbedMeta(item,v){
   if($("panel").classList.contains("show")) schedulePreconvert(250);
 }
 /* 解析成功后后台预下载转换档 blob，并顺带探出时长/尺寸。
-   失败不打扰用户：点保存时会重新走完整下载链路并报具体阶段。 */
+   失败不打扰用户：点保存时会重新走完整下载链路并报具体阶段。
+   大文件/长视频跳过后台预下载（省流量），不拦用户点保存。 */
 function startPrefetch(item){
   if(!item || state.kind==="file") return;
   if(state.kind==="direct" && state.fileIsGif) return;
@@ -2220,10 +2227,7 @@ async function produceGif(){
       tip:blob.size>GIF_MAX_BYTES
         ?"原图约 "+fmtSize(blob.size)+"，超过 5MB，部分平台可能发不出去。":""};
   }
-  if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES){
-    throw overLimitError("这个文件约 "+fmtSize(state.file.size)+
-      "，超过约 200MB，转 GIF 已拦下避免手机卡住。可以选 MP4 下载原文件。");
-  }
+  /* 本地文件超过约 200MB 也不拦转 GIF：打开文件时已温馨提示可能失败，照常尝试。 */
   /* 体积阶梯：默认档自动降档压到 5MB 内；手动高档尊重选择只提醒。
      X 上的动图其实是 MP4（几百 KB），转真 GIF 逐帧存图体积大很多，
      所以不控体积很容易冲到十几 MB。 */
@@ -2361,7 +2365,8 @@ async function produceMp4(){
 /* ============ 提取音频 MP3 ============
    带声音的视频才显示按钮（动图无声不显示）。抽音频自动下最低清晰度档，
    MP3 编码库（lamejs）只在用户点提取时才懒加载，不拖慢页面打开。
-   视频超过约 30 分钟 / 文件超过约 200MB 时在页面上方 toast 提醒并拦下。 */
+   视频超过约 30 分钟 / 文件超过约 200MB 时只在页面上方 toast 温馨提示
+   可能失败，仍照常尝试提取，不拦下。 */
 var lameLoadPromise=null;
 function loadLameJs(){
   if(window.lamejs && window.lamejs.Mp3Encoder)
@@ -2403,10 +2408,7 @@ function showAudioProgress(pct,text){
 }
 async function getAudioSourceBlob(item){
   if(state.kind==="file"){
-    if(state.file && state.file.size>MAX_FILE_BYTES){
-      throw overLimitError("这个文件约 "+fmtSize(state.file.size)+
-        "，超过约 200MB，提取音频已拦下避免手机卡住。");
-    }
+    /* 文件超过约 200MB 也不拦提取音频，点提取时已温馨提示，照常尝试 */
     return state.file;
   }
   if(item._audioBlob) return item._audioBlob;
@@ -2471,11 +2473,21 @@ async function onExtractAudio(){
   var item=curItem();
   if(state.busy || !item || item.type!=="video" || state.fileIsGif) return;
   var knownDuration=item.duration||state.duration||0;
+  /* 温馨提示（不禁止）：超过约 30 分钟 / 本地文件超过约 200MB 时
+     在页面上方提醒可能提取失败或让手机卡住，然后照常尝试提取。 */
+  var warnedLong=false, warnedSize=false;
+  var audioTips=[];
   if(knownDuration>MAX_AUDIO_SECONDS){
-    overLimitToast("这个视频时长 "+fmtTime(knownDuration)+
-      "，超过约 30 分钟，提取音频已拦下避免手机卡住。换一条短一点的视频再试。");
-    return;
+    warnedLong=true;
+    audioTips.push("这个视频时长 "+fmtTime(knownDuration)+
+      "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试。");
   }
+  if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES){
+    warnedSize=true;
+    audioTips.push("这个文件约 "+fmtSize(state.file.size)+
+      "，已超过 200MB，提取音频可能失败或不生效；可以照常尝试。");
+  }
+  if(audioTips.length) warmTipToast(audioTips.join("\n"));
   state.busy=true; setBusyUI();
   /* 在点击手势内先建 AudioContext，iOS 上解码才稳 */
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -2494,16 +2506,18 @@ async function onExtractAudio(){
     /* 编码库懒加载与最低档下载并行，都只发生在点提取之后 */
     var both=await Promise.all([loadLameJs(),getAudioSourceBlob(item)]);
     var lame=both[0], blob=both[1];
-    if(blob.size>MAX_FILE_BYTES){
-      throw overLimitError("这个视频文件约 "+fmtSize(blob.size)+
-        "，超过约 200MB，提取音频已拦下避免手机卡住。");
+    if(blob.size>MAX_FILE_BYTES && !warnedSize){
+      warnedSize=true;
+      warmTipToast("这个视频文件约 "+fmtSize(blob.size)+
+        "，已超过 200MB，提取音频可能失败或不生效；正在照常尝试。");
     }
     if(!knownDuration){
       showAudioProgress(32,"正在确认视频时长…");
       knownDuration=await probeBlobDuration(blob);
-      if(knownDuration>MAX_AUDIO_SECONDS){
-        throw overLimitError("这个视频时长 "+fmtTime(knownDuration)+
-          "，超过约 30 分钟，提取音频已拦下避免手机卡住。换一条短一点的视频再试。");
+      if(knownDuration>MAX_AUDIO_SECONDS && !warnedLong){
+        warnedLong=true;
+        warmTipToast("这个视频时长 "+fmtTime(knownDuration)+
+          "，超过约 30 分钟，提取音频可能失败或让手机卡住；正在照常尝试。");
       }
     }
     showAudioProgress(38,"正在解码音频…");
@@ -2519,9 +2533,10 @@ async function onExtractAudio(){
       throw stageError("decode",
         "提取音频失败：这个视频里没有可提取的声音。");
     }
-    if(audioBuffer.duration>MAX_AUDIO_SECONDS+1){
-      throw overLimitError("这个视频时长 "+fmtTime(audioBuffer.duration)+
-        "，超过约 30 分钟，提取音频已拦下避免手机卡住。");
+    if(audioBuffer.duration>MAX_AUDIO_SECONDS+1 && !warnedLong){
+      warnedLong=true;
+      warmTipToast("这个视频时长 "+fmtTime(audioBuffer.duration)+
+        "，超过约 30 分钟，提取音频可能失败或让手机卡住；正在照常尝试。");
     }
     var supportedRates=[8000,11025,12000,16000,22050,24000,32000,44100,48000];
     if(supportedRates.indexOf(audioBuffer.sampleRate)<0 &&
@@ -2656,14 +2671,14 @@ var I18N={
  howto:"怎么使用鲨鱼动图工坊",fps:"GIF 帧率",width:"GIF 宽度",
  saveAlbum:"保存到相册",downloadFile:"下载文件",albumAgain:"再点一次保存到相册",albumHintGif:"点「保存到相册」后，在弹出面板里选「保存图像」，动图就进相册了。",albumHintMp4:"点「保存到相册」后，在弹出面板里选「保存视频」，视频就进相册了。",dlHintIOS:"「下载文件」会存进「文件」App。",dlHintOther:"「下载文件」会存进「下载」文件夹。",inAppTip:"在 X / 微信里打开保存可能不顺，点右上角用 Safari / 浏览器打开更稳。",shareFallback:"这个浏览器不支持直接存相册，已改为下载文件",shareReady:"已准备好，再点一次「保存到相册」",shareCancelled:"已取消保存",useHint:"发 X 选 MP4（原画质原大小）；发微信等选 GIF（自动压到 5MB 内）",qualityLabel:"清晰度",qualityOriginal:"原画质（与 X 一致）",qualityHd:"高清",qualityStd:"标准",qualitySmooth:"流畅",formatLabel:"保存格式",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
  footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
- parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",
+ parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",warmTip:"温馨提示",
  fpsOpts:["8 fps · 文件最小","12 fps · 均衡（推荐）","15 fps · 更顺滑","20 fps · 最顺滑"],
  widthOpts:["320px · 小体积","480px · 均衡（推荐）","640px · 更清晰","原始宽度（上限 720）"],
  faq1q:"怎么保存会动的 GIF？",faq1a:"把 X 帖子链接粘贴到上面的输入框，解析成功后选 GIF，点「保存到相册」，在弹出面板里选「保存图像」就进相册了；也可以点「下载文件」存成文件。X 上的动图其实是 MP4 视频（只有几百 KB），这里会在你的设备上逐帧转成真正的 .gif 文件，逐帧存图体积会大很多，所以默认档会自动降帧率/宽度/颜色数，把成品压到 5MB 以内（X、微信的常见上限），保存区会显示实际大小。微信、微博、论坛里都能直接动。手动选了高帧率或大宽度则按你的选择生成，超 5MB 会提醒。",
  faq2q:"想保留 MP4 怎么办？",faq2a:"选 MP4 后点「保存到相册」或「下载文件」即可。清晰度默认「原画质（与 X 一致）」，是 X 上的原视频文件，大小画质与 X 一致，发回 X 最合适；也可以选高清/流畅档省流量。",
  faq3q:"手机上找不到下载的文件怎么办？",faq3a:"两个按钮的区别：「保存到相册」会弹出系统面板，选「保存图像/视频」直接进相册；「下载文件」直接下载，iPhone 在「文件」App 里找，安卓在「下载」文件夹。在 X / 微信里打开时保存可能不顺，点右上角用 Safari / 浏览器打开本页再试。GIF 存进相册后预览可能不动，发到聊天里就会动了。",
  faq4q:"需要注册吗？文件会上传吗？",faq4a:"不需要注册，也没有账号。转换全在你的浏览器里完成，文件不经过任何服务器、不留存。解析 X 链接时会请求 FxTwitter 公开接口并从 X 媒体服务器加载视频；贴 t.co 短链时会向 t.co 还原帖子地址，点提取音频时才从 CDN 加载 MP3 编码库。",
- faq5q:"引用帖、分享文本和提取音频怎么用？",faq5a:"动图/视频在被引用的帖子里也能解析出来保存；把带文字的分享内容或 t.co 短链整段粘贴进来也能识别。解析到带声音的视频时，保存区下方会出现「提取音频 MP3」，点一下就能把 BGM / 背景音存到本地；动图没有声音，不显示这个按钮。视频超过约 30 分钟或文件过大时会在页面上方提醒，避免手机卡住。",privacyBody:"无需注册，没有账号，不收集 cookies，不做统计追踪。\n转换全在你的浏览器里完成，文件不上传、不留存。\n解析 X 链接时请求 FxTwitter 公开接口并从 X 媒体服务器加载视频；贴 t.co 短链时会向 t.co 还原帖子地址，点提取音频时才从 CDN 加载 MP3 编码库。",
+ faq5q:"引用帖、分享文本和提取音频怎么用？",faq5a:"动图/视频在被引用的帖子里也能解析出来保存；把带文字的分享内容或 t.co 短链整段粘贴进来也能识别。解析到带声音的视频时，保存区下方会出现「提取音频 MP3」，点一下就能把 BGM / 背景音存到本地；动图没有声音，不显示这个按钮。视频超过约 30 分钟或文件超过约 200MB 时会在页面上方温馨提示可能保存/提取失败，但不会拦下，你可以照常尝试，建议选低清晰度档。",privacyBody:"无需注册，没有账号，不收集 cookies，不做统计追踪。\n转换全在你的浏览器里完成，文件不上传、不留存。\n解析 X 链接时请求 FxTwitter 公开接口并从 X 媒体服务器加载视频；贴 t.co 短链时会向 t.co 还原帖子地址，点提取音频时才从 CDN 加载 MP3 编码库。",
  termsBody:"请只下载你有权保存的内容，并尊重原作者的权利。\n受保护、私密或已删除的帖子无法解析。\n本工具按现状提供，转换结果与可用性不作保证。"},
 "zh-TW":{logo1:"鯊魚",logo2:"動圖工坊",title1:"儲存 X 動圖和影片，",title2:"輕鬆儲存與轉換。",
  sub:"貼上 X 貼文或回覆連結即可儲存 GIF / MP4，也可開啟本機影片 / GIF 在裝置上轉換。",
@@ -2672,14 +2687,14 @@ var I18N={
  howto:"怎麼使用鯊魚動圖工坊",fps:"GIF 幀率",width:"GIF 寬度",
  saveAlbum:"儲存到相簿",downloadFile:"下載檔案",albumAgain:"再點一次儲存到相簿",albumHintGif:"點「儲存到相簿」後，在跳出面板裡選「儲存影像」，動圖就進相簿了。",albumHintMp4:"點「儲存到相簿」後，在跳出面板裡選「儲存影片」，影片就進相簿了。",dlHintIOS:"「下載檔案」會存進「檔案」App。",dlHintOther:"「下載檔案」會存進「下載」資料夾。",inAppTip:"在 X / 微信裡開啟儲存可能不順，點右上角用 Safari / 瀏覽器開啟更穩。",shareFallback:"這個瀏覽器不支援直接存相簿，已改為下載檔案",shareReady:"已準備好，再點一次「儲存到相簿」",shareCancelled:"已取消儲存",useHint:"發 X 選 MP4（原畫質原大小）；發微信等選 GIF（自動壓到 5MB 內）",qualityLabel:"清晰度",qualityOriginal:"原畫質（與 X 一致）",qualityHd:"高清",qualityStd:"標準",qualitySmooth:"流暢",formatLabel:"儲存格式",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
  footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
- parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",
+ parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",warmTip:"溫馨提示",
  fpsOpts:["8 fps · 檔案最小","12 fps · 均衡（推薦）","15 fps · 更順暢","20 fps · 最順暢"],
  widthOpts:["320px · 小體積","480px · 均衡（推薦）","640px · 更清晰","原始寬度（上限 720）"],
  faq1q:"怎麼儲存會動的 GIF？",faq1a:"把 X 貼文連結貼到上方輸入框，解析成功後選 GIF，點「儲存到相簿」，在跳出面板裡選「儲存影像」就進相簿了；也可以點「下載檔案」存成檔案。X 上的動圖其實是 MP4 影片，這裡會在你的裝置上逐幀轉成真正的 .gif 檔案。幀率和寬度可以調：檔案太大就降到 8 fps 或 320px。",
  faq2q:"想保留 MP4 怎麼辦？",faq2a:"選 MP4 後點「儲存到相簿」或「下載檔案」即可。是 X 上的原影片檔案，畫質最好。",
  faq3q:"手機上找不到下載的檔案怎麼辦？",faq3a:"兩個按鈕的區別：「儲存到相簿」會跳出系統面板，選「儲存影像/影片」直接進相簿；「下載檔案」直接下載，iPhone 在「檔案」App 裡找，Android 在「下載」資料夾。在 X / 微信裡開啟時儲存可能不順，點右上角用 Safari / 瀏覽器開啟本頁再試。GIF 存進相簿後預覽可能不動，傳到聊天裡就會動。",
  faq4q:"需要註冊嗎？檔案會上傳嗎？",faq4a:"不需要註冊，也沒有帳號。轉換全在你的瀏覽器裡完成，檔案不經過任何伺服器、不留存。解析 X 連結時會請求 FxTwitter 公開介面並從 X 媒體伺服器載入影片；貼 t.co 短連結時會向 t.co 還原貼文地址，點提取音訊時才從 CDN 載入 MP3 編碼庫。",
- faq5q:"引用貼文、分享文字和提取音訊怎麼用？",faq5a:"動圖/影片在被引用的貼文裡也能解析出來儲存；把帶文字的分享內容或 t.co 短連結整段貼進來也能識別。解析到帶聲音的影片時，儲存區下方會出現「提取音訊 MP3」，點一下就能把 BGM / 背景音存到本機；動圖沒有聲音，不顯示這個按鈕。影片超過約 30 分鐘或檔案過大時會在頁面上方提醒，避免手機卡住。",privacyBody:"無需註冊，沒有帳號，不收集 cookies，不做統計追蹤。\n轉換全在你的瀏覽器裡完成，檔案不上傳、不留存。\n解析 X 連結時請求 FxTwitter 公開介面並從 X 媒體伺服器載入影片；貼 t.co 短連結時會向 t.co 還原貼文地址，點提取音訊時才從 CDN 載入 MP3 編碼庫。",
+ faq5q:"引用貼文、分享文字和提取音訊怎麼用？",faq5a:"動圖/影片在被引用的貼文裡也能解析出來儲存；把帶文字的分享內容或 t.co 短連結整段貼進來也能識別。解析到帶聲音的影片時，儲存區下方會出現「提取音訊 MP3」，點一下就能把 BGM / 背景音存到本機；動圖沒有聲音，不顯示這個按鈕。影片超過約 30 分鐘或檔案超過約 200MB 時會在頁面上方溫馨提示可能儲存/提取失敗，但不會攔下，你可以照常嘗試，建議選低清晰度檔。",privacyBody:"無需註冊，沒有帳號，不收集 cookies，不做統計追蹤。\n轉換全在你的瀏覽器裡完成，檔案不上傳、不留存。\n解析 X 連結時請求 FxTwitter 公開介面並從 X 媒體伺服器載入影片；貼 t.co 短連結時會向 t.co 還原貼文地址，點提取音訊時才從 CDN 載入 MP3 編碼庫。",
  termsBody:"請只下載你有權儲存的內容，並尊重原作者的權利。\n受保護、私密或已刪除的貼文無法解析。\n本工具按現狀提供，轉換結果與可用性不作保證。"},
 "en":{logo1:"Shark ",logo2:"GIF Studio",title1:"Save GIFs and videos from X.",title2:"Convert with ease.",
  sub:"Paste an X post or reply link to save a GIF or MP4, or open a local video / GIF to convert on your device.",
@@ -2688,14 +2703,14 @@ var I18N={
  howto:"How to use Shark GIF Studio",fps:"GIF frame rate",width:"GIF width",
  saveAlbum:"Save to Photos",downloadFile:"Download file",albumAgain:"Tap again to save to Photos",albumHintGif:"After tapping Save to Photos, choose “Save Image” in the panel that pops up.",albumHintMp4:"After tapping Save to Photos, choose “Save Video” in the panel that pops up.",dlHintIOS:"“Download file” saves into the Files app.",dlHintOther:"“Download file” saves into your Downloads folder.",inAppTip:"Saving can be flaky inside X / WeChat — open this page in Safari / your browser from the top-right menu for a smoother save.",shareFallback:"This browser can't save straight to Photos, so the file was downloaded instead",shareReady:"Ready — tap Save to Photos once more",shareCancelled:"Save cancelled",useHint:"Posting to X? Choose MP4 (original quality & size). WeChat etc.? Choose GIF (auto-compressed under 5MB).",qualityLabel:"Quality",qualityOriginal:"Original (same as X)",qualityHd:"HD",qualityStd:"Standard",qualitySmooth:"Smooth",formatLabel:"Format",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
  footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
- parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",
+ parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",warmTip:"Heads up",
  fpsOpts:["8 fps · smallest file","12 fps · balanced (recommended)","15 fps · smoother","20 fps · smoothest"],
  widthOpts:["320px · small","480px · balanced (recommended)","640px · sharper","Original width (max 720)"],
  faq1q:"How do I save an animated GIF?",faq1a:"Paste the X post link into the box above, wait for the success check, choose GIF, then tap Save to Photos and pick “Save Image” in the panel — or tap Download file instead. GIFs on X are really MP4 videos; this converts them frame by frame into a true .gif file on your device. Adjust frame rate and width if the file is too big — try 8 fps or 320px.",
  faq2q:"What if I want the MP4?",faq2a:"Choose MP4, then tap Save to Photos or Download file. You get the original video file from X at full quality.",
  faq3q:"I can't find the downloaded file on my phone",faq3a:"The two buttons: Save to Photos opens the system panel — pick “Save Image/Video” and it lands in your gallery. Download file downloads directly: look in the Files app on iPhone, the Downloads folder on Android. If saving misbehaves inside X / WeChat, open this page in Safari / your browser from the top-right menu. A GIF may look still in the gallery but animates once sent in a chat.",
  faq4q:"Do I need an account? Are files uploaded?",faq4a:"No account, no sign-up. Converting happens entirely in your browser; files never pass through a server and nothing is stored. Parsing an X link queries the public FxTwitter API and loads the video from X's media servers; a t.co link is resolved via t.co, and the MP3 encoder library loads from a CDN only when you tap Extract audio.",
- faq5q:"Quoted posts, share text and audio extraction?",faq5a:"GIFs/videos inside a quoted post can be parsed and saved too, and you can paste a whole share message or a t.co short link. When a video has sound, an “Extract audio MP3” button appears below the save area to save the BGM / background audio locally; GIFs have no sound, so no button. Videos over about 30 minutes or oversized files trigger a notice at the top of the page so your phone does not freeze.",privacyBody:"No sign-up, no account, no cookies, no analytics.\nConverting happens entirely in your browser; files are never uploaded or stored.\nParsing an X link queries the public FxTwitter API and loads the video from X's media servers; a t.co link is resolved via t.co, and the MP3 encoder library loads from a CDN only when you tap Extract audio.",
+ faq5q:"Quoted posts, share text and audio extraction?",faq5a:"GIFs/videos inside a quoted post can be parsed and saved too, and you can paste a whole share message or a t.co short link. When a video has sound, an “Extract audio MP3” button appears below the save area to save the BGM / background audio locally; GIFs have no sound, so no button. Videos over about 30 minutes or files over about 200MB trigger a friendly notice at the top of the page that saving/extracting might fail — but nothing is blocked, you can still try; a lower quality setting is recommended.",privacyBody:"No sign-up, no account, no cookies, no analytics.\nConverting happens entirely in your browser; files are never uploaded or stored.\nParsing an X link queries the public FxTwitter API and loads the video from X's media servers; a t.co link is resolved via t.co, and the MP3 encoder library loads from a CDN only when you tap Extract audio.",
  termsBody:"Only download content you have the right to save, and respect the original creators' rights.\nProtected, private, or deleted posts can't be parsed.\nThis tool is provided as-is, with no guarantee of results or availability."},
 "ja":{logo1:"サメ",logo2:"GIF工房",title1:"XのGIFと動画を保存。",title2:"変換も簡単。",
  sub:"Xの投稿や返信のリンクを貼るとGIF / MP4を保存できます。ローカルの動画 / GIFを開いて端末上で変換もできます。",
@@ -2704,14 +2719,14 @@ var I18N={
  howto:"サメGIF工房の使い方",fps:"GIFフレームレート",width:"GIFの幅",
  saveAlbum:"写真に保存",downloadFile:"ファイルをダウンロード",albumAgain:"もう一度タップして写真に保存",albumHintGif:"「写真に保存」をタップしたら、表示されるパネルで「画像を保存」を選んでください。",albumHintMp4:"「写真に保存」をタップしたら、表示されるパネルで「ビデオを保存」を選んでください。",dlHintIOS:"「ファイルをダウンロード」は「ファイル」アプリに保存されます。",dlHintOther:"「ファイルをダウンロード」は「ダウンロード」フォルダに保存されます。",inAppTip:"X / WeChat内では保存がうまくいかない場合があります。右上のメニューからSafari / ブラウザで開くと確実です。",shareFallback:"このブラウザは写真への直接保存に対応していないため、ファイルをダウンロードしました",shareReady:"準備できました。もう一度「写真に保存」をタップしてください",shareCancelled:"保存をキャンセルしました",useHint:"Xに投稿するならMP4（元の画質・サイズ）、WeChatなどならGIF（自動で5MB以内に圧縮）",qualityLabel:"画質",qualityOriginal:"オリジナル（Xと同じ）",qualityHd:"高画質",qualityStd:"標準",qualitySmooth:"軽量",formatLabel:"保存形式",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
  footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
- parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",
+ parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",warmTip:"お知らせ",
  fpsOpts:["8 fps · 最小サイズ","12 fps · バランス（おすすめ）","15 fps · なめらか","20 fps · 最もなめらか"],
  widthOpts:["320px · 小さい","480px · バランス（おすすめ）","640px · 高画質","元の幅（最大720）"],
  faq1q:"動くGIFを保存するには？",faq1a:"Xの投稿リンクを上の入力欄に貼り、解析成功のチェックが出たらGIFを選び、「写真に保存」をタップしてパネルで「画像を保存」を選んでください。「ファイルをダウンロード」でも保存できます。XのGIFは実際はMP4動画で、ここでは端末上で1フレームずつ本物の.gifに変換します。ファイルが大きい場合は8 fpsや320pxに下げてください。",
  faq2q:"MP4のまま保存したい場合は？",faq2a:"MP4を選び、「写真に保存」または「ファイルをダウンロード」をタップしてください。X上の元の動画ファイルが最高画質で保存されます。",
  faq3q:"スマホでダウンロードしたファイルが見つからない",faq3a:"2つのボタンの違い：「写真に保存」はシステムパネルが開き、「画像/ビデオを保存」を選ぶと直接ギャラリーに入ります。「ファイルをダウンロード」は直接ダウンロードされ、iPhoneでは「ファイル」アプリ、Androidでは「ダウンロード」フォルダにあります。X / WeChat内で保存がうまくいかない場合は、右上のメニューからSafari / ブラウザで開き直してください。GIFはギャラリーでは止まって見えても、チャットでは動きます。",
  faq4q:"登録は必要？ファイルはアップロードされる？",faq4a:"登録もアカウントも不要です。変換はすべてブラウザ内で行われ、ファイルがサーバーを通ることはなく、保存もされません。Xリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
- faq5q:"引用投稿・シェア文・音声抽出の使い方は？",faq5a:"引用された投稿の中のGIF/動画も解析して保存できます。文字付きのシェア文やt.co短縮リンクを丸ごと貼っても認識します。音のある動画では保存エリアの下に「音声を抽出 MP3」ボタンが出て、BGM / 背景音をローカルに保存できます。GIFには音がないのでボタンは出ません。約30分を超える動画や大きすぎるファイルでは、スマホが固まらないようページ上部でお知らせします。",privacyBody:"登録不要、アカウントなし、cookie収集なし、アクセス解析なし。\n変換はすべてブラウザ内で行われ、ファイルはアップロードも保存もされません。\nXリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
+ faq5q:"引用投稿・シェア文・音声抽出の使い方は？",faq5a:"引用された投稿の中のGIF/動画も解析して保存できます。文字付きのシェア文やt.co短縮リンクを丸ごと貼っても認識します。音のある動画では保存エリアの下に「音声を抽出 MP3」ボタンが出て、BGM / 背景音をローカルに保存できます。GIFには音がないのでボタンは出ません。約30分を超える動画や約200MBを超えるファイルでは、保存・抽出に失敗する可能性があることをページ上部でお知らせしますが、ブロックはしません。そのまま試せます。低画質設定がおすすめです。",privacyBody:"登録不要、アカウントなし、cookie収集なし、アクセス解析なし。\n変換はすべてブラウザ内で行われ、ファイルはアップロードも保存もされません。\nXリンクの解析ではFxTwitterの公開APIへの問い合わせと、Xのメディアサーバーからの動画読み込みのみを行います。",
  termsBody:"保存する権利のあるコンテンツのみダウンロードし、原作者の権利を尊重してください。\n非公開・削除済みの投稿は解析できません。\n本ツールは現状のまま提供され、結果や可用性は保証されません。"},
 "ko":{logo1:"상어 ",logo2:"GIF 공방",title1:"X의 GIF와 동영상을 저장하세요.",title2:"변환도 쉽게.",
  sub:"X 게시물이나 답글 링크를 붙여넣으면 GIF / MP4로 저장할 수 있고, 로컬 동영상 / GIF를 열어 기기에서 변환할 수도 있습니다.",
@@ -2720,14 +2735,14 @@ var I18N={
  howto:"상어 GIF 공방 사용법",fps:"GIF 프레임률",width:"GIF 너비",
  saveAlbum:"사진에 저장",downloadFile:"파일 다운로드",albumAgain:"사진에 저장하려면 한 번 더 누르세요",albumHintGif:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '이미지 저장'을 선택하세요.",albumHintMp4:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '비디오 저장'을 선택하세요.",dlHintIOS:"'파일 다운로드'는 파일 앱에 저장됩니다.",dlHintOther:"'파일 다운로드'는 '다운로드' 폴더에 저장됩니다.",inAppTip:"X / 위챗 안에서는 저장이 원활하지 않을 수 있습니다. 오른쪽 위 메뉴에서 Safari / 브라우저로 열면 더 안정적입니다.",shareFallback:"이 브라우저는 사진에 바로 저장할 수 없어 파일로 다운로드했습니다",shareReady:"준비됐습니다. '사진에 저장'을 한 번 더 눌러주세요",shareCancelled:"저장을 취소했습니다",useHint:"X에 올릴 땐 MP4(원본 화질·크기), 위챗 등에는 GIF(자동으로 5MB 이내로 압축)",qualityLabel:"화질",qualityOriginal:"원본 화질(X와 동일)",qualityHd:"고화질",qualityStd:"표준",qualitySmooth:"저용량",formatLabel:"저장 형식",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
  footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
- parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",
+ parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",warmTip:"안내",
  fpsOpts:["8 fps · 가장 작은 파일","12 fps · 균형(추천)","15 fps · 더 부드럽게","20 fps · 가장 부드럽게"],
  widthOpts:["320px · 작은 용량","480px · 균형(추천)","640px · 더 선명하게","원본 너비(최대 720)"],
  faq1q:"움직이는 GIF를 어떻게 저장하나요?",faq1a:"X 게시물 링크를 위 입력란에 붙여넣고 분석 성공 표시가 나오면 GIF를 선택한 뒤 '사진에 저장'을 눌러 패널에서 '이미지 저장'을 선택하세요. '파일 다운로드'로 저장할 수도 있습니다. X의 GIF는 실제로 MP4 동영상이며, 여기서 기기에서 프레임 단위로 진짜 .gif 파일로 변환합니다. 파일이 크면 8 fps나 320px로 낮추세요.",
  faq2q:"MP4로 보관하고 싶다면?",faq2a:"MP4를 선택한 뒤 '사진에 저장'이나 '파일 다운로드'를 누르세요. X의 원본 동영상 파일을 최고 화질로 받습니다.",
  faq3q:"휴대폰에서 다운로드한 파일을 찾을 수 없어요",faq3a:"두 버튼의 차이: '사진에 저장'은 시스템 패널이 열리고 '이미지/비디오 저장'을 선택하면 바로 갤러리에 들어갑니다. '파일 다운로드'는 바로 다운로드되며 iPhone은 파일 앱, Android는 '다운로드' 폴더에서 찾을 수 있습니다. X / 위챗 안에서 저장이 원활하지 않으면 오른쪽 위 메뉴에서 Safari / 브라우저로 이 페이지를 열어 다시 시도하세요. GIF는 갤러리에서 멈춰 보여도 채팅에서는 움직입니다.",
  faq4q:"가입이 필요한가요? 파일이 업로드되나요?",faq4a:"가입도 계정도 필요 없습니다. 변환은 모두 브라우저 안에서 이뤄지며 파일이 서버를 거치지 않고 저장되지도 않습니다. X 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
- faq5q:"인용 게시물, 공유 텍스트, 오디오 추출은 어떻게 쓰나요?",faq5a:"인용된 게시물 안의 GIF/동영상도 분석해 저장할 수 있고, 글자가 섞인 공유 내용이나 t.co 단축 링크를 통째로 붙여넣어도 인식합니다. 소리가 있는 동영상이면 저장 영역 아래에 ‘오디오 추출 MP3’ 버튼이 나타나 BGM / 배경음을 로컬에 저장할 수 있습니다. GIF는 소리가 없어 버튼이 없습니다. 약 30분을 넘는 동영상이나 너무 큰 파일은 휴대폰이 멈추지 않도록 페이지 위쪽에 알려줍니다.",privacyBody:"가입 없음, 계정 없음, 쿠키 수집 없음, 통계 추적 없음.\n변환은 모두 브라우저 안에서 이뤄지며 파일은 업로드되거나 저장되지 않습니다.\nX 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
+ faq5q:"인용 게시물, 공유 텍스트, 오디오 추출은 어떻게 쓰나요?",faq5a:"인용된 게시물 안의 GIF/동영상도 분석해 저장할 수 있고, 글자가 섞인 공유 내용이나 t.co 단축 링크를 통째로 붙여넣어도 인식합니다. 소리가 있는 동영상이면 저장 영역 아래에 ‘오디오 추출 MP3’ 버튼이 나타나 BGM / 배경음을 로컬에 저장할 수 있습니다. GIF는 소리가 없어 버튼이 없습니다. 약 30분을 넘는 동영상이나 약 200MB를 넘는 파일은 저장/추출에 실패할 수 있다고 페이지 위쪽에 알려주지만, 막지는 않습니다. 그대로 시도할 수 있으며 낮은 화질 설정을 권장합니다.",privacyBody:"가입 없음, 계정 없음, 쿠키 수집 없음, 통계 추적 없음.\n변환은 모두 브라우저 안에서 이뤄지며 파일은 업로드되거나 저장되지 않습니다.\nX 링크 분석 시에는 FxTwitter 공개 API 조회와 X 미디어 서버에서 동영상을 불러오는 것만 합니다.",
  termsBody:"저장할 권리가 있는 콘텐츠만 다운로드하고 원작자의 권리를 존중하세요.\n비공개이거나 삭제된 게시물은 분석할 수 없습니다.\n이 도구는 있는 그대로 제공되며 결과나 가용성을 보장하지 않습니다."}
 };
 var curLang="zh-CN";
