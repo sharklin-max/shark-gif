@@ -34,9 +34,9 @@
   }
   button,input,select,summary{font:inherit;color:inherit}
   button{cursor:pointer;min-height:44px}
-  .wrap{max-width:600px;margin:0 auto;padding:16px 18px 36px}
-  .topbar{position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:50px}
-  .logo{font-size:34px;font-weight:900;letter-spacing:.01em;line-height:1;color:var(--ink)}
+  .wrap{max-width:600px;margin:0 auto;padding:12px 18px 36px}
+  .topbar{position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:44px}
+  .logo{font-size:27px;font-weight:900;letter-spacing:.01em;line-height:1;color:var(--ink)}
   .logo .lg{color:var(--green-deep)}
   .globe-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;border-radius:50%;border:2px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);-webkit-tap-highlight-color:transparent}
   .globe-btn:hover,.globe-btn[aria-expanded="true"]{border-color:var(--line);background:#fff;color:var(--ink)}
@@ -48,20 +48,20 @@
   .lang-menu .check{margin-left:auto;color:var(--green-deep);font-weight:900;visibility:hidden}
   .lang-menu button.on .check{visibility:visible}
   header{text-align:center}
-  h1{margin:20px 0 0;font-size:clamp(28px,7vw,40px);font-weight:900;letter-spacing:.01em;line-height:1.3}
+  h1{margin:14px 0 0;font-size:clamp(23px,5.8vw,32px);font-weight:900;letter-spacing:.01em;line-height:1.3}
   h1 .hl{color:var(--green-deep)}
-  .sub2{margin:12px auto 0;max-width:470px;font-size:14.5px;line-height:1.7;color:var(--ink-soft);font-weight:600}
+  .sub2{margin:8px auto 0;max-width:470px;font-size:13.5px;line-height:1.6;color:var(--ink-soft);font-weight:600}
   @media (max-width:640px){
     .topbar{justify-content:flex-start}
-    .logo{font-size:28px}
+    .logo{font-size:24px}
   }
 
-  .mascot-row{display:flex;align-items:flex-end;gap:12px;margin:30px 4px -8px;position:relative;z-index:1}
-  .mascot{flex:0 0 auto;width:118px;height:auto;display:block}
+  .mascot-row{display:flex;align-items:flex-end;gap:12px;margin:18px 4px -8px;position:relative;z-index:1}
+  .mascot{flex:0 0 auto;width:96px;height:auto;display:block}
   .bubble{
     position:relative;flex:1;background:var(--yellow);
     border:2px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
-    padding:12px 34px 12px 14px;margin-bottom:26px;
+    padding:10px 34px 10px 14px;margin-bottom:22px;
   }
   .bubble-close{position:absolute;top:2px;right:4px;width:36px;height:36px;min-height:36px;border:0;background:none;font-size:17px;font-weight:900;color:var(--ink-soft);border-radius:50%;line-height:1}
   .bubble-close:hover{color:var(--ink)}
@@ -70,8 +70,8 @@
     background:var(--yellow);border-left:2px solid var(--line);border-bottom:2px solid var(--line);
     transform:rotate(45deg);
   }
-  .bubble p{margin:0;font-size:15px;font-weight:800;line-height:1.5}
-  .bubble span{display:block;margin-top:2px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
+  .bubble p{margin:0;font-size:14px;font-weight:800;line-height:1.5}
+  .bubble span{display:block;margin-top:2px;font-size:12px;color:var(--ink-soft);font-weight:600}
 
   .input-card{
     display:flex;align-items:center;gap:8px;background:var(--card);
@@ -102,20 +102,20 @@
   #pasteBtn.is-empty{background:#e9e4d6;color:#8a86ad;border-color:#b9b3d6;box-shadow:0 2px 0 #b9b3d6}
   #pasteBtn.is-ready{background:var(--green);color:var(--ink);border-color:var(--line);box-shadow:0 3px 0 var(--ink)}
   #pasteBtn[disabled]{opacity:1}
-  .privacy{margin:18px auto 0;text-align:center;font-size:13px;line-height:1.7;color:var(--ink-soft);max-width:430px}
+  .privacy{margin:14px auto 0;text-align:center;font-size:12.5px;line-height:1.65;color:var(--ink-soft);max-width:430px}
   .privacy b{color:var(--ink)}
 
-  .parse-state{margin-top:18px;display:none;align-items:center;gap:14px;border:2.5px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:16px 18px;text-align:left;overflow:hidden;transition:opacity .25s ease,transform .25s ease,height .3s ease,margin-top .3s ease,padding-top .3s ease,padding-bottom .3s ease}
+  .parse-state{margin-top:12px;display:none;align-items:center;gap:10px;border:2.5px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink);padding:10px 12px;text-align:left;overflow:hidden;transition:opacity .25s ease,transform .25s ease,height .3s ease,margin-top .3s ease,padding-top .3s ease,padding-bottom .3s ease}
   .parse-state.show{display:flex}
   .parse-state.leaving{opacity:0;transform:translateY(-6px);margin-top:0;padding-top:0;padding-bottom:0;box-shadow:none;pointer-events:none}
-  .parse-icon{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:900;line-height:1;color:#fff;background:#c9c4e4}
+  .parse-icon{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;line-height:1;color:#fff;background:#c9c4e4}
   .parse-state.success .parse-icon{background:var(--green-deep)}
   .parse-state.error .parse-icon{background:var(--danger)}
   .parse-state.loading .parse-icon{background:#fff;border-color:#d8d2f2;border-top-color:var(--teal);animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
   .parse-text{min-width:0}
-  .parse-title{margin:0;font-size:17px;font-weight:900;line-height:1.4}
-  .parse-sub{margin:2px 0 0;font-size:13.5px;font-weight:600;color:var(--ink-soft);line-height:1.6;word-break:break-all}
+  .parse-title{margin:0;font-size:15px;font-weight:900;line-height:1.4}
+  .parse-sub{margin:1px 0 0;font-size:12.5px;font-weight:600;color:var(--ink-soft);line-height:1.6;word-break:break-all}
   .parse-sub:empty{display:none}
   /* Toast 统一弹在页面上方（视线在中上部），停留约 5 秒消失 */
   .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));z-index:90;width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:flex-start;gap:11px;border:2.5px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:13px 16px;background:var(--green);color:var(--ink);opacity:0;pointer-events:none;transform:translate(-50%,-16px);transition:opacity .18s ease,transform .18s ease}
@@ -129,24 +129,44 @@
   .toast-title{margin:0;font-size:15.5px;font-weight:900;line-height:1.45;word-break:break-word}
   .toast-sub{margin:2px 0 0;font-size:12.5px;font-weight:700;color:#3d3a63;line-height:1.6;white-space:pre-line;word-break:break-all}
   .toast-sub:empty{display:none}
-  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.parse-state,.toast,.sample-preview{transition:none}}
+  @media (prefers-reduced-motion:reduce){.parse-state.loading .parse-icon{animation:none}.parse-state,.toast,.preview-chevron{transition:none}}
 
   .panel{
-    display:none;margin-top:22px;background:var(--card);
+    display:none;margin-top:14px;background:var(--card);
     border:2.5px solid var(--line);border-radius:22px;box-shadow:0 4px 0 var(--ink);
     padding:16px;
   }
   .panel.show{display:block}
-  .media-meta{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6;margin:0 2px 10px;word-break:break-all}
+  .media-meta{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.55;margin:0 2px 10px;word-break:break-all}
   .media-meta b{color:var(--ink)}
-  /* 示例预览：只有点「试试示例」才展示画面，普通贴链接解析不展示 */
-  .sample-preview{display:none;margin:0 0 14px;text-align:center;overflow:hidden;transition:opacity .25s ease,transform .25s ease,height .3s ease,margin-bottom .3s ease}
-  .sample-preview.show{display:block}
-  .sample-preview.leaving{opacity:0;transform:translateY(-6px);margin-bottom:0;pointer-events:none}
-  .sample-frame{position:relative;display:block;width:min(100%,300px);margin:0 auto;aspect-ratio:1/1;border:2.5px solid var(--line);border-radius:16px;overflow:hidden;background:#f3efdd;box-shadow:0 3px 0 var(--ink);line-height:0}
-  .sample-frame video{display:block;width:100%;height:100%;object-fit:contain}
-  .sample-badge{position:absolute;top:10px;left:10px;background:var(--yellow);border:2px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;line-height:1.5}
-  .sample-preview figcaption{margin-top:9px;font-size:12.5px;font-weight:700;color:var(--ink-soft);line-height:1.6}
+  /* 小预览格子：平时只占一小块（封面+时长+来源），点击展开完整预览，
+     再点收起；不拉长页面、不挤下方按钮 */
+  .preview-box{margin:0 0 12px}
+  .preview-box[hidden]{display:none}
+  .preview-tile{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;text-align:left;background:#fbf7e8;border:2px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--ink);padding:8px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .preview-tile:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
+  .preview-thumb-wrap{position:relative;flex:0 0 104px;width:104px;height:64px;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#3d3a63;line-height:0}
+  .preview-thumb-wrap img,.preview-thumb-wrap video{display:block;width:100%;height:100%;object-fit:cover}
+  .preview-thumb-wrap img[hidden],.preview-thumb-wrap video[hidden]{display:none}
+  .preview-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:rgba(35,32,77,.62);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;padding-left:2px;pointer-events:none}
+  .preview-badge{position:absolute;top:5px;left:5px;background:var(--yellow);border:1.5px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900;line-height:1.5}
+  .preview-badge.quote{background:var(--green)}
+  .preview-badge[hidden]{display:none}
+  .preview-duration{position:absolute;right:5px;bottom:5px;background:rgba(35,32,77,.78);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800;line-height:1.5}
+  .preview-duration[hidden]{display:none}
+  .preview-info{flex:1;min-width:0}
+  .preview-info .media-meta{display:block;margin:0}
+  .preview-hint{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--ink-soft);line-height:1.5}
+  .preview-chevron{flex:0 0 auto;font-size:18px;font-weight:900;color:var(--ink-soft);transition:transform .15s ease;padding-right:4px}
+  .preview-box.expanded .preview-chevron{transform:rotate(180deg)}
+  .preview-expanded{margin-top:10px;text-align:center}
+  .preview-expanded[hidden]{display:none}
+  .preview-expanded video,.preview-expanded img{display:block;width:min(100%,420px);max-height:min(65vh,520px);margin:0 auto;border:2.5px solid var(--line);border-radius:14px;background:#000;object-fit:contain;box-shadow:0 3px 0 var(--ink)}
+  .preview-expanded video[hidden],.preview-expanded img[hidden]{display:none}
+  @media (max-width:420px){
+    .preview-thumb-wrap{flex-basis:88px;width:88px;height:56px}
+    .preview-tile{gap:10px}
+  }
   .chips{display:none;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .chips.show{display:flex}
   .chip{
@@ -218,7 +238,7 @@
   .modal-card p{margin:0;font-size:14px;line-height:1.8;color:#3d3a63;white-space:pre-line}
   .modal-close{float:right;width:40px;height:40px;min-height:40px;border:2px solid var(--line);border-radius:50%;background:var(--yellow);font-weight:900;font-size:16px;line-height:1}
   @media (max-width:420px){
-    .mascot{width:92px}
+    .mascot{width:80px}
     .bubble{margin-bottom:20px}
     .actions{flex-direction:column}
     .btn-big{width:100%}
@@ -300,14 +320,26 @@
   </div>
 
   <section id="panel" class="panel" aria-label="保存选项">
-    <figure id="samplePreview" class="sample-preview">
-      <span class="sample-frame" id="sampleFrame">
-        <video id="sampleVideo" autoplay muted loop playsinline preload="auto" referrerpolicy="no-referrer" aria-label="示例动图预览"></video>
-        <span class="sample-badge" data-i18n="sampleBadge">示例</span>
-      </span>
-      <figcaption data-i18n="samplePreview">这就是示例动图，选好格式点保存就能存下来</figcaption>
-    </figure>
-    <p class="media-meta" id="mediaMeta"></p>
+    <div id="previewBox" class="preview-box" hidden>
+      <button id="previewTile" class="preview-tile" type="button" aria-expanded="false" aria-controls="previewExpanded">
+        <span class="preview-thumb-wrap">
+          <img id="previewImg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden />
+          <video id="previewThumbVideo" muted loop playsinline preload="metadata" referrerpolicy="no-referrer" aria-hidden="true" hidden></video>
+          <span class="preview-play" aria-hidden="true">▶</span>
+          <span id="previewBadge" class="preview-badge" hidden></span>
+          <span id="previewDuration" class="preview-duration" hidden></span>
+        </span>
+        <span class="preview-info">
+          <span class="media-meta" id="mediaMeta"></span>
+          <span class="preview-hint" id="previewHint"></span>
+        </span>
+        <span class="preview-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="previewExpanded" class="preview-expanded" hidden>
+        <video id="previewVideo" playsinline preload="none" referrerpolicy="no-referrer" aria-label="媒体预览"></video>
+        <img id="previewGif" alt="GIF 预览" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden />
+      </div>
+    </div>
     <div class="chips" id="chips"></div>
     <p class="inapp-tip" id="inAppTip" hidden></p>
 
@@ -477,9 +509,9 @@ function setParseState(type,titleKey,sub){
   renderParseState();
 }
 /* 保存成功后「解析成功」状态卡淡出收起，不再占地方；
-   保存面板保留，可继续换格式再存。重新解析时卡片会再出现。 */
+   保存面板和小预览格子保留，可对照着继续换格式再存。
+   重新解析时卡片会再出现。 */
 function hideParseStateAfterSave(){
-  hideSamplePreviewAfterSave();
   if(!parseStateData) return;
   var el=$("parseState");
   if(!el.classList.contains("show") || el.classList.contains("leaving")){
@@ -501,69 +533,130 @@ function hideParseStateAfterSave(){
     renderParseState();
   },320);
 }
-/* 示例预览：只有点「试试示例」解析出的媒体才展示循环画面，
-   普通贴链接/上传/直链仍只显示解析状态卡、不展示画面。
-   保存成功后预览与「解析成功」卡一起淡出收起，保存面板保留；
-   再点示例会重新解析并重新展示。 */
-var samplePreviewTimer=null;
-function stopSampleVideo(){
-  var v=$("sampleVideo");
+/* 小预览格子：解析成功后在保存区顶部占一小块（封面/首帧+时长+来源），
+   点击展开完整预览、再点收起，不把页面拉长、不挤下方按钮。
+   封面图懒加载，完整视频 preload=none，只有点击展开才加载播放，
+   不拖慢页面打开。示例、贴链接、上传、直链都走同一套小格子。 */
+var previewExpanded=false;
+var previewKey="";
+function previewItemKey(item){
+  return item?[state.kind,state.current,item.url,item.name||""].join("|"):"";
+}
+function stopPreviewPlayback(clearSrc){
+  var v=$("previewVideo");
   try{ v.pause(); }catch(e){}
-  v.removeAttribute("src");
-  v.removeAttribute("poster");
-  try{ v.load(); }catch(e){}
+  if(clearSrc){
+    v.removeAttribute("src"); v.removeAttribute("poster");
+    try{ v.load(); }catch(e){}
+    $("previewGif").removeAttribute("src");
+  }
 }
-function hideSamplePreviewNow(){
-  clearTimeout(samplePreviewTimer); samplePreviewTimer=null;
-  var el=$("samplePreview");
-  el.className="sample-preview";
-  el.style.height="";
-  stopSampleVideo();
+function resetPreview(){
+  previewExpanded=false; previewKey="";
+  stopPreviewPlayback(true);
+  var tv=$("previewThumbVideo");
+  try{ tv.pause(); }catch(e){}
+  tv.removeAttribute("src"); tv.removeAttribute("poster");
+  try{ tv.load(); }catch(e){}
+  $("previewImg").removeAttribute("src");
+  var box=$("previewBox");
+  box.hidden=true; box.classList.remove("expanded");
+  $("previewExpanded").hidden=true;
+  $("previewTile").setAttribute("aria-expanded","false");
 }
-function renderSamplePreview(){
-  var item=curItem();
-  if(!state.isSample || state.samplePreviewOff || !item){
-    hideSamplePreviewNow();
+function updatePreviewToggleUI(){
+  $("previewBox").classList.toggle("expanded",previewExpanded);
+  $("previewTile").setAttribute("aria-expanded",previewExpanded?"true":"false");
+  $("previewExpanded").hidden=!previewExpanded;
+  $("previewHint").textContent=T(previewExpanded?"previewCollapse":"previewExpand");
+}
+function loadExpandedPreview(item,autoplay){
+  var isGifFile=state.fileIsGif && (state.kind==="file" || state.kind==="direct");
+  var v=$("previewVideo"), g=$("previewGif");
+  if(isGifFile){
+    try{ v.pause(); }catch(e){}
+    v.hidden=true; g.hidden=false;
+    if(g.getAttribute("src")!==item.url) g.src=item.url;
     return;
   }
-  clearTimeout(samplePreviewTimer); samplePreviewTimer=null;
-  var el=$("samplePreview");
-  el.className="sample-preview show";
-  el.style.height="";
-  if(item.width && item.height)
-    $("sampleFrame").style.aspectRatio=item.width+" / "+item.height;
-  var v=$("sampleVideo");
-  v.muted=true; /* 属性之外再设一遍，自动播放才稳 */
+  g.hidden=true; v.hidden=false;
+  v.loop=item.type==="gif";
+  v.muted=item.type==="gif";
+  v.controls=item.type!=="gif";
   if(item.thumb) v.poster=item.thumb;
   else v.removeAttribute("poster");
-  /* 预览用转换档（低码率）加载快；直链失败再退回原地址，
+  /* 展开预览用转换档（低码率）加载快；直链失败退回原地址，
      都失败就停在封面图上，不影响下方保存 */
   v.onerror=function(){
     if(item.url && v.getAttribute("src")!==item.url){
       v.src=item.url;
-      var p=v.play(); if(p && p.catch) p.catch(function(){});
+      if(previewExpanded){
+        var p=v.play(); if(p && p.catch) p.catch(function(){});
+      }
     }
   };
   var src=item.convUrl||item.url;
   if(v.getAttribute("src")!==src) v.src=src;
-  var playPromise=v.play();
-  if(playPromise && playPromise.catch) playPromise.catch(function(){});
-}
-function hideSamplePreviewAfterSave(){
-  if(!state.isSample) return;
-  state.samplePreviewOff=true;
-  var el=$("samplePreview");
-  if(!el.classList.contains("show") || el.classList.contains("leaving")) return;
-  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-    hideSamplePreviewNow();
-    return;
+  if(autoplay){
+    var playPromise=v.play();
+    if(playPromise && playPromise.catch) playPromise.catch(function(){
+      /* 带声音自动播放被拦就静音播，用户可用控件取消静音 */
+      if(!v.muted && previewExpanded){
+        v.muted=true;
+        var p2=v.play(); if(p2 && p2.catch) p2.catch(function(){});
+      }
+    });
   }
-  el.style.height=el.offsetHeight+"px";
-  void el.offsetHeight; /* 先定住当前高度，收起才有过渡 */
-  el.classList.add("leaving");
-  el.style.height="0px";
-  clearTimeout(samplePreviewTimer);
-  samplePreviewTimer=setTimeout(hideSamplePreviewNow,320);
+}
+function togglePreview(){
+  var item=curItem(); if(!item) return;
+  previewExpanded=!previewExpanded;
+  updatePreviewToggleUI();
+  if(previewExpanded) loadExpandedPreview(item,true);
+  else stopPreviewPlayback(false);
+}
+function renderPreview(){
+  var item=curItem();
+  if(!item){ resetPreview(); return; }
+  $("previewBox").hidden=false;
+  var key=previewItemKey(item);
+  if(key!==previewKey){
+    previewKey=key; previewExpanded=false;
+    stopPreviewPlayback(true);
+  }
+  renderMeta(item);
+  var badge=$("previewBadge");
+  if(state.kind==="x" && item.fromQuote){
+    badge.textContent=T("chipQuote");
+    badge.className="preview-badge quote"; badge.hidden=false;
+  }else if(state.isSample){
+    badge.textContent=T("sampleBadge");
+    badge.className="preview-badge"; badge.hidden=false;
+  }else badge.hidden=true;
+  var dur=item.duration||state.duration||0;
+  $("previewDuration").textContent=dur?fmtTime(dur):"";
+  $("previewDuration").hidden=!dur;
+  var img=$("previewImg"), tv=$("previewThumbVideo");
+  var isGifFile=state.fileIsGif && (state.kind==="file" || state.kind==="direct");
+  function showThumbVideo(){
+    img.hidden=true; tv.hidden=false; tv.muted=true;
+    if(item.thumb) tv.poster=item.thumb;
+    else tv.removeAttribute("poster");
+    var src=item.convUrl||item.url;
+    if(src && src.indexOf("#")<0) src+="#t=0.1"; /* 只取首帧当封面 */
+    if(tv.getAttribute("src")!==src) tv.src=src;
+  }
+  img.onerror=function(){ showThumbVideo(); };
+  tv.onerror=function(){ tv.hidden=true; };
+  if(item.thumb){
+    tv.hidden=true; img.hidden=false;
+    if(img.getAttribute("src")!==item.thumb) img.src=item.thumb;
+  }else if(isGifFile){
+    tv.hidden=true; img.hidden=false;
+    if(img.getAttribute("src")!==item.url) img.src=item.url;
+  }else showThumbVideo();
+  updatePreviewToggleUI();
+  if(previewExpanded) loadExpandedPreview(item,false);
 }
 var toastTimer=null;
 /* 所有成功/失败/温馨提示 toast 统一弹在页面上方，停留约 5 秒消失 */
@@ -581,6 +674,11 @@ function showToast(type,title,sub){
    可能保存失败或不生效，解析、保存、提取都照常允许用户尝试。 */
 function warmTipToast(detail){
   showToast("warn",T("warmTip"),detail);
+}
+/* 超过 200MB 就用这一版文案（I18N over200Tip，五种语言同义）：
+   温馨提示口吻、照常可保存，不改回禁止口吻。 */
+function over200Toast(detail){
+  showToast("warn",T("over200Tip"),detail||"");
 }
 function overLimitToast(detail){
   showToast("error",T("overLimit"),detail);
@@ -628,7 +726,7 @@ var state={
   file:null, objectUrl:null, fileIsGif:false, gifFrames:null, // gifFrames: {frames:[{bitmap,duration}], duration, width, height}
   duration:0,
   busy:false, parsing:false, lastParsed:"",
-  isSample:false, samplePreviewOff:false, // 示例才展示预览；保存成功后收起
+  isSample:false, // 示例时小预览格子带「示例」角标
   format:"gif",         // 'gif' | 'mp4'
   qualityIdx:0          // MP4 清晰度档位（0=原画质，与 X 一致）
 };
@@ -1131,6 +1229,12 @@ function mergeItems(base,extra){
   });
   return base;
 }
+function screenNameOf(obj){
+  if(!obj) return "";
+  var a=obj.author||{};
+  return obj.user_screen_name||obj.screen_name||obj.username||
+    a.screen_name||a.username||a.handle||"";
+}
 function fxItemsFromMedia(media,fromQuote,author){
   var list=(media&&(media.all||media.videos))||[];
   var items=[];
@@ -1180,16 +1284,17 @@ async function fetchFx(user,id){
     err.httpStatus=data&&data.code; throw err;
   }
   var t=data.tweet;
-  var author=(t.author&&t.author.screen_name)||user;
+  var author=screenNameOf(t)||(user!=="i"?user:"");
   var items=fxItemsFromMedia(t.media,false,author);
   /* 引用帖解析：动图/视频在被引用的帖子里时一并解析出来能保存 */
   var quote=pickQuoteObject(t), quoteId="", quoteUser="", quoteAuthor="";
   var hasQuoteMedia=false;
   if(quote){
-    quoteAuthor=(quote.author&&quote.author.screen_name)||"";
+    quoteAuthor=screenNameOf(quote);
     var qLink=parseXLink(quote.url||"");
     quoteId=String(quote.id||(qLink&&qLink.id)||"");
     quoteUser=quoteAuthor||(qLink&&qLink.user)||"";
+    quoteAuthor=quoteUser;
     var qItems=fxItemsFromMedia(quote.media,true,quoteAuthor);
     hasQuoteMedia=qItems.length>0;
     mergeItems(items,qItems);
@@ -1221,16 +1326,16 @@ function vxItemsFromData(data,fromQuote,author){
 async function fetchVx(user,id){
   var data=await fetchJsonApi(
     "https://api.vxtwitter.com/"+encodeURIComponent(user)+"/status/"+id,"VxTwitter");
-  var author=data.user_screen_name||user;
+  var author=screenNameOf(data)||(user!=="i"?user:"");
   var items=vxItemsFromData(data,false,author);
   var quote=pickQuoteObject(data), quoteId="", quoteUser="", quoteAuthor="";
   var hasQuoteMedia=false;
   var qLink=parseXLink(data.qrtURL||data.quoteURL||(quote&&quote.url)||"");
   if(quote){
-    quoteAuthor=quote.user_screen_name||
-      (quote.author&&quote.author.screen_name)||"";
+    quoteAuthor=screenNameOf(quote);
     quoteId=String(quote.id||quote.tweetID||(qLink&&qLink.id)||"");
     quoteUser=quoteAuthor||(qLink&&qLink.user)||"";
+    quoteAuthor=quoteUser;
     var qItems=vxItemsFromData(quote,true,quoteAuthor);
     hasQuoteMedia=qItems.length>0;
     mergeItems(items,qItems);
@@ -1318,8 +1423,7 @@ async function parseLink(raw,isSample){
   var text=(raw||"").trim();
   if(!text || state.busy) return;
   state.isSample=!!isSample;
-  state.samplePreviewOff=false;
-  hideSamplePreviewNow();
+  resetPreview();
   var link=parseXLink(text);
   if(!link){
     var direct=extractDirectMediaLink(text);
@@ -1355,14 +1459,7 @@ async function parseLink(raw,isSample){
     state.file=null; state.fileIsGif=false; state.gifFrames=null;
     state.lastParsed=text;
     var first=result.items[0];
-    var hasQuote=result.items.some(function(it){ return it.fromQuote; });
-    var onlyQuote=result.items.every(function(it){ return it.fromQuote; });
-    setParseState("success","parseSuccess",
-      "@"+result.author+" · "+
-      (result.items.length>1
-        ? result.items.length+" 个媒体"+(hasQuote?"（含引用帖）":"")
-        : (onlyQuote?"引用帖的":"")+(first.type==="gif"?"动图":"视频"))+
-      (first.duration?" · 时长 "+fmtTime(first.duration):""));
+    setParseState("success","parseSuccess",parseSuccessSub(result));
     showPanel();
     /* 温馨提示（不禁止）：原文件超过约 200MB / 时长超过约 30 分钟时
        在页面上方提醒可能保存失败或不生效，面板和保存都照常可用，
@@ -1370,14 +1467,12 @@ async function parseLink(raw,isSample){
     var estBytes=Math.max.apply(null,result.items.map(function(it){
       return estItemBytes(it,"original");
     }).concat([0]));
-    var warmTips=[];
-    if(estBytes>MAX_FILE_BYTES)
-      warmTips.push("这个视频原文件约 "+fmtSize(estBytes)+
-        "，已超过 200MB，可能保存失败或不生效；可以照常保存，建议选低清晰度档。");
-    if(first.type==="video" && first.duration>MAX_AUDIO_SECONDS)
-      warmTips.push("这个视频时长 "+fmtTime(first.duration)+
-        "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试，保存 MP4 时建议选低清晰度档。");
-    if(warmTips.length) warmTipToast(warmTips.join("\n"));
+    var longTip=(first.type==="video" && first.duration>MAX_AUDIO_SECONDS)
+      ? "这个视频时长 "+fmtTime(first.duration)+
+        "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试，保存 MP4 时建议选低清晰度档。"
+      : "";
+    if(estBytes>MAX_FILE_BYTES) over200Toast(longTip);
+    else if(longTip) warmTipToast(longTip);
   }catch(e){
     parseFail(e.message||"解析接口连不上，稍后再试。");
   }finally{
@@ -1386,23 +1481,23 @@ async function parseLink(raw,isSample){
 }
 function loadDirect(url){
   var isGif=/\.gif($|\?)/i.test(url);
-  state.isSample=false; state.samplePreviewOff=false;
-  hideSamplePreviewNow();
+  state.isSample=false;
+  resetPreview();
   disposeItems();
   state.kind="direct"; state.author=""; state.user=""; state.tweetId=""; state.text="";
   state.file=null; state.fileIsGif=isGif; state.gifFrames=null;
   state.items=[{url:url,convUrl:url,variants:[{url:url,bitrate:0}],
     type:isGif?"gif":"video",width:0,height:0,duration:0,thumb:""}];
   state.current=0; state.lastParsed=url;
-  setParseState("success","parseSuccess",isGif?"动图直链":"视频直链");
+  setParseState("success","parseSuccess",T(isGif?"directGif":"directVideo"));
   showPanel();
 }
 
 /* ============ 本地文件 ============ */
 async function loadFile(file){
   if(!file) return;
-  state.isSample=false; state.samplePreviewOff=false;
-  hideSamplePreviewNow();
+  state.isSample=false;
+  resetPreview();
   if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
   state.objectUrl=URL.createObjectURL(file);
   disposeItems();
@@ -1439,21 +1534,23 @@ async function loadFile(file){
   setParseState("success","parseSuccess",file.name);
   showPanel();
   if(file.size>MAX_FILE_BYTES){
-    warmTipToast("这个文件约 "+fmtSize(file.size)+
-      "，已超过 200MB，转 GIF / 提取音频可能失败或不生效；可以照常尝试，原文件下载不受影响。");
+    if(state.fileIsGif){
+      warmTipToast("这个文件约 "+fmtSize(file.size)+
+        "，已超过 200MB，转 GIF / 提取音频可能失败或不生效；可以照常尝试，原文件下载不受影响。");
+    }else over200Toast("");
   }
 }
 
-/* ============ 保存面板（普通解析不展示画面，仅示例展示预览） ============ */
+/* ============ 保存面板（顶部小预览格子，点击展开完整预览） ============ */
 function showPanel(){
   $("panel").classList.add("show");
-  renderSamplePreview();
   $("progress").classList.remove("show");
   renderInAppTip();
   state.qualityIdx=0; // 新媒体默认原画质（与 X 一致）
   syncFormatUI();
   renderChips();
   preparePanel();
+  renderPreview();
   schedulePreconvert(300);
   $("parseState").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1464,27 +1561,80 @@ function renderChips(){
   state.items.forEach(function(it,i){
     var b=document.createElement("button");
     b.type="button"; b.className="chip"+(i===state.current?" on":"");
-    b.textContent=(it.fromQuote?"引用":"")+(it.type==="gif"?"动图 ":"视频 ")+(i+1);
+    b.textContent=T(it.fromQuote?"chipQuote":"chipMain")+" "+
+      T(it.type==="gif"?"mediaGif":"mediaVideo")+" "+(i+1);
     b.addEventListener("click",function(){
       state.current=i; state.qualityIdx=0;
-      renderChips(); renderSamplePreview(); preparePanel(); syncFormatUI();
+      renderChips(); preparePanel(); renderPreview(); syncFormatUI();
       schedulePreconvert(300);
     });
     box.appendChild(b);
   });
 }
-function renderMeta(item){
-  var meta=[];
+/* 来源标注：主帖媒体与引用帖媒体分开写明作者，
+   引用帖媒体绝不归到主帖作者名下；作者拿不到就写「来自被引用帖子」。 */
+function fillAuthor(template,author){
+  var parts=template.split("{author}");
+  return parts[0]+"<b>"+escapeHtml(author)+"</b>"+(parts[1]||"");
+}
+function sourceLabelHtml(item){
   if(state.kind==="x" && item.fromQuote)
-    meta.push("引用帖 <b>@"+escapeHtml(item.author||"")+"</b> 的媒体");
-  else if(state.kind==="x") meta.push("<b>@"+escapeHtml(state.author)+"</b> 的帖子");
-  if(state.kind==="file" && item.name) meta.push("<b>"+escapeHtml(item.name)+"</b>");
-  if(state.kind==="direct") meta.push("<b>直链文件</b>");
-  meta.push(item.type==="gif"?"动图（GIF）":"视频");
+    return item.author
+      ? fillAuthor(T("sourceQuote"),item.author)
+      : "<b>"+T("sourceQuoteUnknown")+"</b>";
+  if(state.kind==="x"){
+    var author=item.author||state.author;
+    return author
+      ? fillAuthor(T("sourceMain"),author)
+      : "<b>"+T("sourceMainUnknown")+"</b>";
+  }
+  if(state.kind==="file" && item.name)
+    return "<b>"+escapeHtml(item.name)+"</b>";
+  return "<b>"+T("directFile")+"</b>";
+}
+function mediaTypeLabel(item){
+  return T(item.type==="gif"?"mediaGif":"mediaVideo");
+}
+function renderMeta(item){
+  var meta=[sourceLabelHtml(item),mediaTypeLabel(item)];
   if(item.width) meta.push(item.width+"\u00d7"+item.height);
-  if(item.duration) meta.push("时长 "+fmtTime(item.duration));
-  if(state.items.length>1) meta.push("共 "+state.items.length+" 个媒体，点上方切换");
+  if(item.duration)
+    meta.push(T("durationLabel").replace("{t}",fmtTime(item.duration)));
+  if(state.items.length>1)
+    meta.push(T("mediaCount").replace("{n}",state.items.length));
   $("mediaMeta").innerHTML=meta.join(" \u00b7 ");
+}
+/* 「解析成功」卡副文案同样按来源写：只有引用帖媒体时只写被引用作者，
+   不把媒体归到主帖作者名下；主帖+引用帖都有时两边都点名。 */
+function parseSuccessSub(result){
+  var items=result.items, first=items[0];
+  var quoteItems=items.filter(function(it){ return it.fromQuote; });
+  var mainItems=items.filter(function(it){ return !it.fromQuote; });
+  var quoteAuthors=[];
+  quoteItems.forEach(function(it){
+    if(it.author && quoteAuthors.indexOf(it.author)<0)
+      quoteAuthors.push(it.author);
+  });
+  var dur=(first && first.duration)
+    ? " · "+T("durationLabel").replace("{t}",fmtTime(first.duration)) : "";
+  var count=T("mediaCountShort").replace("{n}",items.length);
+  if(quoteItems.length && !mainItems.length){
+    var src=quoteAuthors.length
+      ? T("sourceQuote").replace("{author}",quoteAuthors[0])
+      : T("sourceQuoteUnknown");
+    return src+" · "+(items.length>1?count:mediaTypeLabel(first))+dur;
+  }
+  if(quoteItems.length && mainItems.length){
+    var mixed=quoteAuthors.length
+      ? T("sourceMixed").replace("{main}",result.author)
+          .replace("{quote}",quoteAuthors[0])
+      : T("sourceMixedUnknown").replace("{main}",result.author);
+    return mixed+" · "+count+dur;
+  }
+  var mainSrc=result.author
+    ? T("sourceMain").replace("{author}",result.author)
+    : T("sourceMainUnknown");
+  return mainSrc+" · "+(items.length>1?count:mediaTypeLabel(first))+dur;
 }
 function preparePanel(){
   var item=curItem(); if(!item) return;
@@ -1879,8 +2029,8 @@ function applyProbedMeta(item,v){
     item.width=v.videoWidth; item.height=v.videoHeight;
   }
   if(curItem()!==item) return;
-  renderMeta(item);
   state.duration=item.duration||state.duration;
+  renderPreview();
   updateEst();
   /* 时长探到后按定型设置预转换 */
   if($("panel").classList.contains("show")) schedulePreconvert(250);
@@ -2476,18 +2626,16 @@ async function onExtractAudio(){
   /* 温馨提示（不禁止）：超过约 30 分钟 / 本地文件超过约 200MB 时
      在页面上方提醒可能提取失败或让手机卡住，然后照常尝试提取。 */
   var warnedLong=false, warnedSize=false;
-  var audioTips=[];
+  var longTip="";
   if(knownDuration>MAX_AUDIO_SECONDS){
     warnedLong=true;
-    audioTips.push("这个视频时长 "+fmtTime(knownDuration)+
-      "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试。");
+    longTip="这个视频时长 "+fmtTime(knownDuration)+
+      "，超过约 30 分钟，提取音频可能失败或让手机卡住；可以照常尝试。";
   }
-  if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES){
+  if(state.kind==="file" && state.file && state.file.size>MAX_FILE_BYTES)
     warnedSize=true;
-    audioTips.push("这个文件约 "+fmtSize(state.file.size)+
-      "，已超过 200MB，提取音频可能失败或不生效；可以照常尝试。");
-  }
-  if(audioTips.length) warmTipToast(audioTips.join("\n"));
+  if(warnedSize) over200Toast(longTip);
+  else if(longTip) warmTipToast(longTip);
   state.busy=true; setBusyUI();
   /* 在点击手势内先建 AudioContext，iOS 上解码才稳 */
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -2508,8 +2656,7 @@ async function onExtractAudio(){
     var lame=both[0], blob=both[1];
     if(blob.size>MAX_FILE_BYTES && !warnedSize){
       warnedSize=true;
-      warmTipToast("这个视频文件约 "+fmtSize(blob.size)+
-        "，已超过 200MB，提取音频可能失败或不生效；正在照常尝试。");
+      over200Toast("");
     }
     if(!knownDuration){
       showAudioProgress(32,"正在确认视频时长…");
@@ -2653,6 +2800,7 @@ $("fmtMp4Btn").addEventListener("click",function(){ setFormat("mp4"); });
 $("saveAlbumBtn").addEventListener("click",function(){ onSave("album"); });
 $("downloadBtn").addEventListener("click",function(){ onSave("download"); });
 $("audioBtn").addEventListener("click",function(){ onExtractAudio(); });
+$("previewTile").addEventListener("click",function(){ togglePreview(); });
 // 拖拽文件进来
 ["dragover","dragleave","drop"].forEach(function(ev){
   document.addEventListener(ev,function(e){ e.preventDefault(); });
@@ -2671,7 +2819,7 @@ var I18N={
  howto:"怎么使用鲨鱼动图工坊",fps:"GIF 帧率",width:"GIF 宽度",
  saveAlbum:"保存到相册",downloadFile:"下载文件",albumAgain:"再点一次保存到相册",albumHintGif:"点「保存到相册」后，在弹出面板里选「保存图像」，动图就进相册了。",albumHintMp4:"点「保存到相册」后，在弹出面板里选「保存视频」，视频就进相册了。",dlHintIOS:"「下载文件」会存进「文件」App。",dlHintOther:"「下载文件」会存进「下载」文件夹。",inAppTip:"在 X / 微信里打开保存可能不顺，点右上角用 Safari / 浏览器打开更稳。",shareFallback:"这个浏览器不支持直接存相册，已改为下载文件",shareReady:"已准备好，再点一次「保存到相册」",shareCancelled:"已取消保存",useHint:"发 X 选 MP4（原画质原大小）；发微信等选 GIF（自动压到 5MB 内）",qualityLabel:"清晰度",qualityOriginal:"原画质（与 X 一致）",qualityHd:"高清",qualityStd:"标准",qualitySmooth:"流畅",formatLabel:"保存格式",feedback:"反馈",auto:"自动识别 X 链接",privacy:"隐私",terms:"条款",on:"开",off:"关",
  footNote:"请只下载你有权保存的内容；受保护、私密或已删除的帖子无法解析。",
- parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",warmTip:"温馨提示",
+ parseSuccess:"解析成功",parseFail:"解析失败",parsing:"正在解析…",saveSuccess:"保存成功",saveFail:"保存失败",iosDownloadNote:"已下载到「文件」，如需存相册在文件中打开后保存",download:"下载",extractAudio:"提取音频 MP3",audioHint:"把视频里的声音（BGM / 背景音）提取成 MP3，配到自己的视频上。",shareToX:"分享到 X",followAuthor:"关注 @sharkLin162567",shareText:"用鲨鱼动图工坊把 X 动图存下来了，真 GIF / MP4 都能存，还能提取音频 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音频提取成功",audioFail:"提取音频失败",overLimit:"超出限制",warmTip:"温馨提示",over200Tip:"温馨提示：这个视频已超过 200MB，可能保存失败或不生效；可以照常保存，建议选低清晰度档。",previewExpand:"点击展开预览",previewCollapse:"点击收起预览",sourceMain:"主帖媒体 · 来自 @{author}",sourceQuote:"引用帖媒体 · 来自 @{author}",sourceMainUnknown:"主帖媒体",sourceQuoteUnknown:"引用帖媒体 · 来自被引用帖子",sourceMixed:"主帖 @{main} + 引用帖媒体（来自 @{quote}）",sourceMixedUnknown:"主帖 @{main} + 引用帖媒体",chipMain:"主帖",chipQuote:"引用帖",mediaGif:"动图（GIF）",mediaVideo:"视频",durationLabel:"时长 {t}",mediaCount:"共 {n} 个媒体，点下方切换",mediaCountShort:"{n} 个媒体",directFile:"直链文件",directGif:"动图直链",directVideo:"视频直链",
  fpsOpts:["8 fps · 文件最小","12 fps · 均衡（推荐）","15 fps · 更顺滑","20 fps · 最顺滑"],
  widthOpts:["320px · 小体积","480px · 均衡（推荐）","640px · 更清晰","原始宽度（上限 720）"],
  faq1q:"怎么保存会动的 GIF？",faq1a:"把 X 帖子链接粘贴到上面的输入框，解析成功后选 GIF，点「保存到相册」，在弹出面板里选「保存图像」就进相册了；也可以点「下载文件」存成文件。X 上的动图其实是 MP4 视频（只有几百 KB），这里会在你的设备上逐帧转成真正的 .gif 文件，逐帧存图体积会大很多，所以默认档会自动降帧率/宽度/颜色数，把成品压到 5MB 以内（X、微信的常见上限），保存区会显示实际大小。微信、微博、论坛里都能直接动。手动选了高帧率或大宽度则按你的选择生成，超 5MB 会提醒。",
@@ -2687,7 +2835,7 @@ var I18N={
  howto:"怎麼使用鯊魚動圖工坊",fps:"GIF 幀率",width:"GIF 寬度",
  saveAlbum:"儲存到相簿",downloadFile:"下載檔案",albumAgain:"再點一次儲存到相簿",albumHintGif:"點「儲存到相簿」後，在跳出面板裡選「儲存影像」，動圖就進相簿了。",albumHintMp4:"點「儲存到相簿」後，在跳出面板裡選「儲存影片」，影片就進相簿了。",dlHintIOS:"「下載檔案」會存進「檔案」App。",dlHintOther:"「下載檔案」會存進「下載」資料夾。",inAppTip:"在 X / 微信裡開啟儲存可能不順，點右上角用 Safari / 瀏覽器開啟更穩。",shareFallback:"這個瀏覽器不支援直接存相簿，已改為下載檔案",shareReady:"已準備好，再點一次「儲存到相簿」",shareCancelled:"已取消儲存",useHint:"發 X 選 MP4（原畫質原大小）；發微信等選 GIF（自動壓到 5MB 內）",qualityLabel:"清晰度",qualityOriginal:"原畫質（與 X 一致）",qualityHd:"高清",qualityStd:"標準",qualitySmooth:"流暢",formatLabel:"儲存格式",feedback:"回饋",auto:"自動識別 X 連結",privacy:"隱私",terms:"條款",on:"開",off:"關",
  footNote:"請只下載你有權儲存的內容；受保護、私密或已刪除的貼文無法解析。",
- parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",warmTip:"溫馨提示",
+ parseSuccess:"解析成功",parseFail:"解析失敗",parsing:"正在解析…",saveSuccess:"儲存成功",saveFail:"儲存失敗",iosDownloadNote:"已下載到「檔案」，如需存相簿在檔案中開啟後儲存",download:"下載",extractAudio:"提取音訊 MP3",audioHint:"把影片裡的聲音（BGM / 背景音）提取成 MP3，配到自己的影片上。",shareToX:"分享到 X",followAuthor:"關注 @sharkLin162567",shareText:"用鯊魚動圖工坊把 X 動圖存下來了，真 GIF / MP4 都能存，還能提取音訊 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音訊提取成功",audioFail:"提取音訊失敗",overLimit:"超出限制",warmTip:"溫馨提示",over200Tip:"溫馨提示：這個影片已超過 200MB，可能儲存失敗或不生效；可以照常儲存，建議選低清晰度檔。",previewExpand:"點擊展開預覽",previewCollapse:"點擊收起預覽",sourceMain:"主貼文媒體 · 來自 @{author}",sourceQuote:"引用貼文媒體 · 來自 @{author}",sourceMainUnknown:"主貼文媒體",sourceQuoteUnknown:"引用貼文媒體 · 來自被引用貼文",sourceMixed:"主貼文 @{main} + 引用貼文媒體（來自 @{quote}）",sourceMixedUnknown:"主貼文 @{main} + 引用貼文媒體",chipMain:"主貼文",chipQuote:"引用貼文",mediaGif:"動圖（GIF）",mediaVideo:"影片",durationLabel:"時長 {t}",mediaCount:"共 {n} 個媒體，點下方切換",mediaCountShort:"{n} 個媒體",directFile:"直連結檔案",directGif:"動圖直連結",directVideo:"影片直連結",
  fpsOpts:["8 fps · 檔案最小","12 fps · 均衡（推薦）","15 fps · 更順暢","20 fps · 最順暢"],
  widthOpts:["320px · 小體積","480px · 均衡（推薦）","640px · 更清晰","原始寬度（上限 720）"],
  faq1q:"怎麼儲存會動的 GIF？",faq1a:"把 X 貼文連結貼到上方輸入框，解析成功後選 GIF，點「儲存到相簿」，在跳出面板裡選「儲存影像」就進相簿了；也可以點「下載檔案」存成檔案。X 上的動圖其實是 MP4 影片，這裡會在你的裝置上逐幀轉成真正的 .gif 檔案。幀率和寬度可以調：檔案太大就降到 8 fps 或 320px。",
@@ -2703,7 +2851,7 @@ var I18N={
  howto:"How to use Shark GIF Studio",fps:"GIF frame rate",width:"GIF width",
  saveAlbum:"Save to Photos",downloadFile:"Download file",albumAgain:"Tap again to save to Photos",albumHintGif:"After tapping Save to Photos, choose “Save Image” in the panel that pops up.",albumHintMp4:"After tapping Save to Photos, choose “Save Video” in the panel that pops up.",dlHintIOS:"“Download file” saves into the Files app.",dlHintOther:"“Download file” saves into your Downloads folder.",inAppTip:"Saving can be flaky inside X / WeChat — open this page in Safari / your browser from the top-right menu for a smoother save.",shareFallback:"This browser can't save straight to Photos, so the file was downloaded instead",shareReady:"Ready — tap Save to Photos once more",shareCancelled:"Save cancelled",useHint:"Posting to X? Choose MP4 (original quality & size). WeChat etc.? Choose GIF (auto-compressed under 5MB).",qualityLabel:"Quality",qualityOriginal:"Original (same as X)",qualityHd:"HD",qualityStd:"Standard",qualitySmooth:"Smooth",formatLabel:"Format",feedback:"Feedback",auto:"Auto-detect X links",privacy:"Privacy",terms:"Terms",on:"On",off:"Off",
  footNote:"Only download content you have the right to save. Protected, private, or deleted posts can't be parsed.",
- parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",warmTip:"Heads up",
+ parseSuccess:"Parsed successfully",parseFail:"Parsing failed",parsing:"Parsing…",saveSuccess:"Saved successfully",saveFail:"Save failed",iosDownloadNote:"Downloaded to Files — open it there to save it to Photos",download:"Download",extractAudio:"Extract audio MP3",audioHint:"Pull the sound (BGM / background audio) out of the video as an MP3 for your own edits.",shareToX:"Share on X",followAuthor:"Follow @sharkLin162567",shareText:"Just saved an X GIF with Shark GIF Studio — real GIF / MP4, and it can extract audio too 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"Audio extracted",audioFail:"Audio extraction failed",overLimit:"Over the limit",warmTip:"Heads up",over200Tip:"Heads up: this video is over 200MB, so saving may fail or not take effect. You can still save it as usual — a lower quality setting is recommended.",previewExpand:"Tap to expand preview",previewCollapse:"Tap to collapse preview",sourceMain:"Main post media · from @{author}",sourceQuote:"Quoted post media · from @{author}",sourceMainUnknown:"Main post media",sourceQuoteUnknown:"Quoted post media · from the quoted post",sourceMixed:"Main post @{main} + quoted post media (from @{quote})",sourceMixedUnknown:"Main post @{main} + quoted post media",chipMain:"Main post",chipQuote:"Quoted post",mediaGif:"GIF",mediaVideo:"Video",durationLabel:"Duration {t}",mediaCount:"{n} media items — tap below to switch",mediaCountShort:"{n} media items",directFile:"Direct link file",directGif:"Direct GIF link",directVideo:"Direct video link",
  fpsOpts:["8 fps · smallest file","12 fps · balanced (recommended)","15 fps · smoother","20 fps · smoothest"],
  widthOpts:["320px · small","480px · balanced (recommended)","640px · sharper","Original width (max 720)"],
  faq1q:"How do I save an animated GIF?",faq1a:"Paste the X post link into the box above, wait for the success check, choose GIF, then tap Save to Photos and pick “Save Image” in the panel — or tap Download file instead. GIFs on X are really MP4 videos; this converts them frame by frame into a true .gif file on your device. Adjust frame rate and width if the file is too big — try 8 fps or 320px.",
@@ -2719,7 +2867,7 @@ var I18N={
  howto:"サメGIF工房の使い方",fps:"GIFフレームレート",width:"GIFの幅",
  saveAlbum:"写真に保存",downloadFile:"ファイルをダウンロード",albumAgain:"もう一度タップして写真に保存",albumHintGif:"「写真に保存」をタップしたら、表示されるパネルで「画像を保存」を選んでください。",albumHintMp4:"「写真に保存」をタップしたら、表示されるパネルで「ビデオを保存」を選んでください。",dlHintIOS:"「ファイルをダウンロード」は「ファイル」アプリに保存されます。",dlHintOther:"「ファイルをダウンロード」は「ダウンロード」フォルダに保存されます。",inAppTip:"X / WeChat内では保存がうまくいかない場合があります。右上のメニューからSafari / ブラウザで開くと確実です。",shareFallback:"このブラウザは写真への直接保存に対応していないため、ファイルをダウンロードしました",shareReady:"準備できました。もう一度「写真に保存」をタップしてください",shareCancelled:"保存をキャンセルしました",useHint:"Xに投稿するならMP4（元の画質・サイズ）、WeChatなどならGIF（自動で5MB以内に圧縮）",qualityLabel:"画質",qualityOriginal:"オリジナル（Xと同じ）",qualityHd:"高画質",qualityStd:"標準",qualitySmooth:"軽量",formatLabel:"保存形式",feedback:"フィードバック",auto:"Xリンクを自動検出",privacy:"プライバシー",terms:"利用規約",on:"オン",off:"オフ",
  footNote:"保存する権利のあるコンテンツのみダウンロードしてください。非公開・削除済みの投稿は解析できません。",
- parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",warmTip:"お知らせ",
+ parseSuccess:"解析に成功しました",parseFail:"解析に失敗しました",parsing:"解析中…",saveSuccess:"保存しました",saveFail:"保存に失敗しました",iosDownloadNote:"「ファイル」にダウンロードしました。写真に保存する場合はファイルを開いて保存してください",download:"ダウンロード",extractAudio:"音声を抽出 MP3",audioHint:"動画の音（BGM / 背景音）をMP3で取り出して、自分の動画に使えます。",shareToX:"Xでシェア",followAuthor:"@sharkLin162567 をフォロー",shareText:"サメGIF工房でXのGIFを保存しました。本物のGIF / MP4対応、音声抽出もできます 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"音声を抽出しました",audioFail:"音声の抽出に失敗しました",overLimit:"制限を超えています",warmTip:"お知らせ",over200Tip:"お知らせ：この動画は200MBを超えているため、保存に失敗したり反映されなかったりする場合があります。そのまま保存できますが、低画質設定がおすすめです。",previewExpand:"タップしてプレビューを拡大",previewCollapse:"タップしてプレビューを閉じる",sourceMain:"元の投稿のメディア · @{author} より",sourceQuote:"引用投稿のメディア · @{author} より",sourceMainUnknown:"元の投稿のメディア",sourceQuoteUnknown:"引用投稿のメディア · 引用元の投稿より",sourceMixed:"元の投稿 @{main} + 引用投稿のメディア（@{quote} より）",sourceMixedUnknown:"元の投稿 @{main} + 引用投稿のメディア",chipMain:"元の投稿",chipQuote:"引用投稿",mediaGif:"GIF",mediaVideo:"動画",durationLabel:"長さ {t}",mediaCount:"メディア {n} 件 — 下をタップして切替",mediaCountShort:"メディア {n} 件",directFile:"直リンクファイル",directGif:"GIF直リンク",directVideo:"動画直リンク",
  fpsOpts:["8 fps · 最小サイズ","12 fps · バランス（おすすめ）","15 fps · なめらか","20 fps · 最もなめらか"],
  widthOpts:["320px · 小さい","480px · バランス（おすすめ）","640px · 高画質","元の幅（最大720）"],
  faq1q:"動くGIFを保存するには？",faq1a:"Xの投稿リンクを上の入力欄に貼り、解析成功のチェックが出たらGIFを選び、「写真に保存」をタップしてパネルで「画像を保存」を選んでください。「ファイルをダウンロード」でも保存できます。XのGIFは実際はMP4動画で、ここでは端末上で1フレームずつ本物の.gifに変換します。ファイルが大きい場合は8 fpsや320pxに下げてください。",
@@ -2735,7 +2883,7 @@ var I18N={
  howto:"상어 GIF 공방 사용법",fps:"GIF 프레임률",width:"GIF 너비",
  saveAlbum:"사진에 저장",downloadFile:"파일 다운로드",albumAgain:"사진에 저장하려면 한 번 더 누르세요",albumHintGif:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '이미지 저장'을 선택하세요.",albumHintMp4:"'사진에 저장'을 누른 뒤 나타나는 패널에서 '비디오 저장'을 선택하세요.",dlHintIOS:"'파일 다운로드'는 파일 앱에 저장됩니다.",dlHintOther:"'파일 다운로드'는 '다운로드' 폴더에 저장됩니다.",inAppTip:"X / 위챗 안에서는 저장이 원활하지 않을 수 있습니다. 오른쪽 위 메뉴에서 Safari / 브라우저로 열면 더 안정적입니다.",shareFallback:"이 브라우저는 사진에 바로 저장할 수 없어 파일로 다운로드했습니다",shareReady:"준비됐습니다. '사진에 저장'을 한 번 더 눌러주세요",shareCancelled:"저장을 취소했습니다",useHint:"X에 올릴 땐 MP4(원본 화질·크기), 위챗 등에는 GIF(자동으로 5MB 이내로 압축)",qualityLabel:"화질",qualityOriginal:"원본 화질(X와 동일)",qualityHd:"고화질",qualityStd:"표준",qualitySmooth:"저용량",formatLabel:"저장 형식",feedback:"피드백",auto:"X 링크 자동 감지",privacy:"개인정보",terms:"약관",on:"켬",off:"끔",
  footNote:"저장할 권리가 있는 콘텐츠만 다운로드하세요. 비공개이거나 삭제된 게시물은 분석할 수 없습니다.",
- parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",warmTip:"안내",
+ parseSuccess:"분석 성공",parseFail:"분석 실패",parsing:"분석 중…",saveSuccess:"저장 성공",saveFail:"저장 실패",iosDownloadNote:"'파일'에 다운로드했습니다. 사진에 저장하려면 파일에서 열어 저장하세요",download:"다운로드",extractAudio:"오디오 추출 MP3",audioHint:"동영상의 소리(BGM / 배경음)를 MP3로 뽑아 내 동영상에 쓸 수 있습니다.",shareToX:"X에 공유",followAuthor:"@sharkLin162567 팔로우",shareText:"상어 GIF 공방으로 X GIF를 저장했어요. 진짜 GIF / MP4 저장에 오디오 추출까지 👉 https://sharklin-max.github.io/shark-gif/ via @sharkLin162567",audioSuccess:"오디오 추출 성공",audioFail:"오디오 추출 실패",overLimit:"제한 초과",warmTip:"안내",over200Tip:"안내: 이 동영상은 200MB를 넘어 저장에 실패하거나 적용되지 않을 수 있습니다. 그대로 저장할 수 있으며, 낮은 화질 설정을 권장합니다.",previewExpand:"눌러서 미리보기 확대",previewCollapse:"눌러서 미리보기 접기",sourceMain:"원본 게시물 미디어 · @{author} 님",sourceQuote:"인용 게시물 미디어 · @{author} 님",sourceMainUnknown:"원본 게시물 미디어",sourceQuoteUnknown:"인용 게시물 미디어 · 인용된 게시물에서",sourceMixed:"원본 게시물 @{main} + 인용 게시물 미디어(@{quote} 님)",sourceMixedUnknown:"원본 게시물 @{main} + 인용 게시물 미디어",chipMain:"원본 게시물",chipQuote:"인용 게시물",mediaGif:"GIF",mediaVideo:"동영상",durationLabel:"길이 {t}",mediaCount:"미디어 {n}개 — 아래를 눌러 전환",mediaCountShort:"미디어 {n}개",directFile:"직접 링크 파일",directGif:"GIF 직접 링크",directVideo:"동영상 직접 링크",
  fpsOpts:["8 fps · 가장 작은 파일","12 fps · 균형(추천)","15 fps · 더 부드럽게","20 fps · 가장 부드럽게"],
  widthOpts:["320px · 작은 용량","480px · 균형(추천)","640px · 더 선명하게","원본 너비(최대 720)"],
  faq1q:"움직이는 GIF를 어떻게 저장하나요?",faq1a:"X 게시물 링크를 위 입력란에 붙여넣고 분석 성공 표시가 나오면 GIF를 선택한 뒤 '사진에 저장'을 눌러 패널에서 '이미지 저장'을 선택하세요. '파일 다운로드'로 저장할 수도 있습니다. X의 GIF는 실제로 MP4 동영상이며, 여기서 기기에서 프레임 단위로 진짜 .gif 파일로 변환합니다. 파일이 크면 8 fps나 320px로 낮추세요.",
@@ -2766,6 +2914,9 @@ function applyLang(lang){
   $("autoState").textContent=autoDetect?T("on"):T("off");
   renderInAppTip();
   syncFormatUI();
+  if(curItem() && $("panel").classList.contains("show")){
+    renderChips(); renderPreview();
+  }
   renderParseState();
   syncPasteBtn();
 }
